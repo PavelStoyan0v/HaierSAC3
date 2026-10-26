@@ -1,0 +1,30 @@
+name: C3 firmware and tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  portable-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/run_native.py
+      - run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+      - run: node tests/web_test.js
+  firmware:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned ESP-IDF
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git cmake ninja-build build-essential python3-venv flex bison gperf ccache libffi-dev libssl-dev libusb-1.0-0
+          bash scripts/bootstrap.sh
+      - name: Build, report memory, enforce size and package
+        run: |
+          export IDF_TOOLS_PATH="$PWD/.tools/idf"
+          source .sdk/esp-idf/export.sh
+          bash scripts/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HaierSAC3-firmware
+          path: dist/

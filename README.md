@@ -1,0 +1,100 @@
+# HaierSAC3
+
+Standalone Haier heat-pump **water** control for an ESP32-C3 SuperMini with 4 MB flash.
+Use a phone browser on the home network: no Home Assistant, app, broker, or cloud.
+
+Features: off/heat/cool, separate 0.5°C water targets, eco/quiet/turbo, inlet/outlet
+temperatures, password login, local JSON API, bounded diagnostics, Wi-Fi setup,
+and browser firmware updates with rollback. The original wired remote remains
+connected normally and the pump remains responsible for temperature regulation.
+
+This is a separate adaptation of [HaierSAMatter](https://github.com/PavelStoyan0v/HaierSAMatter).
+The portable protocol core and bus safeguards are retained. Matter, Bluetooth,
+MQTT, Zigbee, schedules, DHW, room PID, and historical storage are omitted.
+
+## Start here
+
+- Recipient: [Quick start](docs/QUICKSTART.md).
+- Builder: [Wiring and initial validation](docs/HARDWARE.md).
+- Integrator: [API and CLI](docs/API.md), [OpenAPI](docs/openapi.json).
+- Remote access: [Optional Tailscale subnet router](docs/TAILSCALE.md).
+- Verification status: [Validation](docs/VALIDATION.md).
+- Copied-source origin: [Attribution](NOTICE.md).
+
+The attached device was identified on COM13 as ESP32-C3 revision 0.4, single-core
+160 MHz, 4 MB embedded XMC flash, native USB Serial/JTAG. Identification did not
+write firmware. This implementation has not been flashed or validated on a pump;
+consult the validation checklist before handover.
+
+## Build
+
+ESP-IDF **5.4.1** at commit `4c2820d377d1375e787bcef612f0c32c1427d183`
+is required. The mDNS component is pinned to 1.1.0. SDK files and tools stay in
+ignored `.sdk/` and `.tools/` directories. No ESP-Matter SDK is needed.
+
+On Linux, install Git, CMake, Ninja, a C++ compiler, Python/venv/pip, flex, bison,
+gperf, ccache, libffi-dev, libssl-dev, and libusb-1.0-0. Then:
+
+```sh
+bash scripts/bootstrap.sh
+export IDF_TOOLS_PATH="$PWD/.tools/idf"
+source .sdk/esp-idf/export.sh
+bash scripts/build.sh
+```
+
+Windows PowerShell, with Git and Python 3.11 available:
+
+```powershell
+./scripts/build.ps1 -Bootstrap -Python python
+```
+
+Subsequent builds can omit `-Bootstrap`. The build checks the exact IDF commit.
+Use `idf.py menuconfig` in the configured SDK environment for hardware settings.
+
+The application budget is 1,677,721 bytes (1.6 MiB), enforced during packaging.
+Two 1,984 KiB OTA slots occupy `0x20000..0x210000` and `0x210000..0x400000`.
+Wi-Fi, password hash, and write permission occupy NVS; a separate identity NVS
+preserves the printed setup password across factory reset. Gzip web assets are
+embedded in each firmware image; there is no filesystem or CDN.
+
+Build outputs are in `dist/haier-c3-1.0.0/`, with SHA256 checksums, flash offsets,
+memory report, and a ZIP. `HaierSAC3.bin` is the OTA application;
+`HaierSAC3-usb.bin` is the merged initial USB image. Neither contains device secrets.
+
+## Initial USB installation (deliberate hardware step)
+
+Check the board and wiring first. Back up any existing firmware/data you need;
+these offsets replace its bootloader, partition table and first application.
+With the C3 connected, choose the actual port (COM13 was observed here):
+
+```sh
+python -m esptool --chip esp32c3 --port COM13 write_flash 0x0 dist/haier-c3-1.0.0/HaierSAC3-usb.bin
+```
+
+There is no automatic erase, flash, or pump write in any build script. If migrating
+from unrelated firmware, deliberately erase old NVS/OTA data after backing up, or
+use a full erase for a fresh device; this also changes any previous handover label.
+Open the USB console at 115200 baud and run `haier label` to print the per-device
+setup network, WPA2 password, setup URL, and home-network hostname. Supply these
+on a private handover label. New devices start with writes disabled.
+
+Console: `haier status`, `registers`, `label`, `setup`, `reset`, and
+`writes enable|disable`. All are prefixed by `haier`. USB access is trusted physical
+access. No boot or reconnect path replays heating commands.
+
+## Tests
+
+```sh
+python tests/run_native.py
+python -m unittest discover -s tests -p 'test_*.py' -v
+node tests/web_test.js
+```
+
+Use a C++17 host compiler. On Windows run from a Visual Studio x64 developer
+terminal (the runner selects `cl`), or set `CXX` to a GCC/Clang command.
+CI builds the pinned C3 SDK, reports flash/static RAM and enforces the image budget.
+Runtime heap telemetry and physical validation remain part of the handover checks.
+
+HTTP is intended for a trusted home LAN. Passwords and sessions are not encrypted
+on that LAN. Optional Tailscale encrypts the remote tunnel to the subnet router;
+its final hop to the ESP still uses local HTTP. Do not port-forward the web server.

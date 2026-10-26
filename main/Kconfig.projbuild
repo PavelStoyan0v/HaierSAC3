@@ -1,0 +1,58 @@
+menu "Haier hardware and protocol"
+config HAIER_RX_PIN
+    int "RS485 UART RX GPIO"
+    range 0 21
+    default 4
+config HAIER_TX_PIN
+    int "RS485 UART TX GPIO"
+    range 0 21
+    default 5
+config HAIER_RELAY_PIN
+    int "Remote A/B isolation relay GPIO"
+    range 0 21
+    default 3
+config HAIER_RELAY_ACTIVE_LEVEL
+    int "Relay level that disconnects the remote"
+    range 0 1
+    default 1
+config HAIER_DE_PIN
+    int "RS485 direction GPIO (-1 for automatic direction)"
+    range -1 21
+    default -1
+config HAIER_DE_ACTIVE_LEVEL
+    int "Direction GPIO level for transmitting"
+    range 0 1
+    default 1
+config HAIER_BUTTON_PIN
+    int "Active-low setup/reset button GPIO (-1 disables button)"
+    range -1 21
+    default 9
+config HAIER_UNIT_ID
+    int "Modbus unit address"
+    range 1 247
+    default 17
+config HAIER_QUIET_MS
+    int "Quiet interval after validated R241 response (ms)"
+    range 5 80
+    default 30
+config HAIER_SETTLE_MS
+    int "Isolated settling interval before transmitting (ms)"
+    range 100 1400
+    default 1000
+config HAIER_TAIL_UNIT
+    int "Optional trailing poll unit (0 disables)"
+    range 0 247
+    default 16
+config HAIER_TAIL_REGISTER
+    hex "Trailing poll register (one register read)"
+    range 0x0 0xffff
+    default 0x10cd
+config HAIER_MIN_TEMP
+    int "Minimum water setpoint (C)"
+    range 5 59
+    default 5
+config HAIER_MAX_TEMP
+    int "Maximum water setpoint (C)"
+    range 6 60
+    default 60
+endmenu

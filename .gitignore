@@ -1,0 +1,14 @@
+.sdk/
+.tools/
+.pio/
+build*/
+dist/
+managed_components/
+sdkconfig
+sdkconfig.old
+__pycache__/
+*.pyc
+*.key
+*.pem
+*.log
+private/

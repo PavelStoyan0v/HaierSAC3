@@ -1,0 +1,45 @@
+# Validation and handover gate
+
+This is a new C3 adaptation. The C6 project's pump tests are evidence for the
+retained protocol core, not proof that this C3 assembly is validated.
+
+## Automated verification
+
+Run the native core tests (including captured bus traffic, lost ACK, power-on
+sequencing, disabled writes and disconnect cancellation), native authentication
+tests, Python packaging/partition/client tests, and JavaScript browser-model tests.
+Build with the pinned IDF, retain the memory report, enforce the 1.6 MiB image
+budget, validate image identity/SHA256, and retain dependency locks/checksums.
+
+## Hardware acceptance — pending until explicitly performed
+
+- [ ] Flash the C3 deliberately, collect its handover label, and check boot/reset.
+- [ ] Verify 3.3 V logic, relay polarity, startup state, and remote operation with
+      USB/controller power removed. Prove both A/B remote contacts reconnect.
+- [ ] First setup from a phone; 2.4 GHz Wi-Fi; correct and incorrect credentials;
+      maximum-length SSID/password; setup AP shutdown; setup-button recovery;
+      changed router; forgotten-password reset and preservation of printed label.
+- [ ] Login throttling, cookie/CSRF protection, logout, session expiry and four
+      simultaneous sessions; verify no Wi-Fi or password secret appears in status.
+- [ ] Monitor with internet disconnected and compare readings with the remote.
+- [ ] Disconnect pump data and Wi-Fi; verify unavailable readings, rejected control,
+      queue cancellation and no command replay after reconnection/reboot.
+- [ ] Enable permission and verify no command is emitted; test one small target
+      change, then off/heat/cool and each preset under supervision. Confirm ACK,
+      restored remote and observed state; test uncertain-ACK recovery.
+- [ ] OTA: good image; C6 image; wrong project; oversized/corrupt image; interrupted
+      transfer; power interruption; good boot; deliberate failed-boot rollback.
+      Verify writes stay paused throughout upload and boot verification.
+- [ ] Load with multiple browser sessions and diagnostics downloads; record minimum
+      free heap and task stack high-water marks; confirm no UART overflow or
+      watchdog reset under load. Runtime heap must remain above 24 KiB.
+- [ ] If used, access through Tailscale from mobile data; verify tailnet access
+      restrictions and local operation when the subnet router is unavailable.
+- [ ] Complete a **48-hour soak** with the intended assembly and verify continued
+      remote operation, stable heap, polling freshness and recovery behavior.
+
+Boot rollback tests firmware health, not the presence of a running pump or router.
+A new image is accepted after 30 seconds if the server is allocated, the bus worker
+is progressing and free heap is above 24 KiB. It rolls back if that cannot be
+established by 60 seconds. Physical pump validation is still mandatory before
+giving the assembled controller to the recipient.

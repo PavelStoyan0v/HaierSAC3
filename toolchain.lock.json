@@ -1,0 +1,7 @@
+{
+  "esp_idf": {
+    "url": "https://github.com/espressif/esp-idf.git",
+    "revision": "4c2820d377d1375e787bcef612f0c32c1427d183",
+    "version": "5.4.1"
+  }
+}

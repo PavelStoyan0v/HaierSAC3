@@ -1,0 +1,52 @@
+# Your Haier water controller
+
+You need a phone or computer and a **2.4 GHz Wi-Fi network**. Home Assistant and
+internet are not needed. Keep the supplied setup-network password private.
+
+1. Power the controller. Join the `haier-c3-xxxxxx` Wi-Fi on its label using the
+   printed WPA2 password. Your phone may say there is no internet: stay connected.
+2. Open **http://192.168.4.1**. Enter your home Wi-Fi name and password, then choose
+   a device password of 10–128 bytes. This password is separate from your Wi-Fi password.
+3. Save, reconnect your phone to home Wi-Fi, and open the label's
+   **http://haier-c3-xxxxxx.local** address. If your network does not support `.local`,
+   find the controller in the router's device list and open its IP address.
+4. Sign in with the device password. Check the water readings against the wired
+   remote. New installations start in monitoring mode.
+5. Have the installer verify the RS485 and relay arrangement. Then enable writes
+   under **Settings & maintenance**. Enabling permission sends no pump command.
+
+Mode, preset and water-target changes show observed results below the controls.
+A queued command is not yet applied. Wait for **Confirmed** and check the observed
+pump values. If an operation is uncertain, inspect the wired remote before retrying.
+Water temperature is not room temperature. Inactive heat/cool targets are kept
+only in RAM, and reboot does not replay commands.
+
+## Recovery
+
+- **Wrong Wi-Fi details during first setup:** the setup network stays available
+  while connection is attempted (up to ten minutes after settings are submitted).
+  Sign in with the new device password and change Wi-Fi under Settings.
+- **New router or Wi-Fi password:** hold the device button for **3–9 seconds and
+  release**. Join the label's setup network, open 192.168.4.1, sign in using your
+  existing device password, and change Wi-Fi. The temporary network closes after
+  successful connection or ten minutes. Press again if it expires.
+- **Forgotten device password:** hold the button for **at least ten seconds and
+  release**. Wi-Fi, device password and write permission reset. The printed setup
+  password remains valid. Repeat initial setup; pump writes are disabled.
+- **Power/network loss:** the original wired remote remains responsible for
+  operation. No stored control request is replayed when the ESP reconnects.
+- **Unavailable readings:** check the remote, wiring and controller power.
+  Controls remain gated until live, correlated pump data returns.
+
+## Firmware updates
+
+Download a trusted HaierSAC3 release and extract **HaierSAC3.bin**. Sign in, open
+Settings, choose that file, and upload. Do not upload `HaierSAC3-usb.bin` or C6
+firmware. Keep power connected. Once accepted, wait one minute and reload.
+The device checks the image identity/integrity and tests the new boot before
+accepting it permanently; a failed boot rolls back to the preceding firmware.
+An interrupted upload leaves the currently running firmware selected.
+
+The web page and controls stay local. For access away from home, see
+[optional Tailscale setup](TAILSCALE.md); this needs another compatible device
+running at home. A router DHCP reservation keeps the ESP's IP consistent.

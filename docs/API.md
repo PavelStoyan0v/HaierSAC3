@@ -1,0 +1,88 @@
+# Local API
+
+The server listens on port 80. [OpenAPI](openapi.json) specifies its endpoints.
+Use a trusted LAN or a private VPN; HTTP does not encrypt passwords, sessions,
+readings or firmware on the local network. No permissive CORS headers are served.
+
+## Authentication
+
+POST `/api/login` with exactly `{"password":"your device password"}`. The response
+sets an HttpOnly, SameSite=Strict cookie and returns `token`, `csrf`, and
+`expires_in` (28,800 seconds). At most four sessions exist; the oldest is evicted
+when needed. Sessions expire absolutely after eight hours and do not survive reboot.
+Failed logins apply global exponential backoff, capped at 32 seconds. Stored
+credentials use a random 16-byte salt and PBKDF2-HMAC-SHA256, 60,000 iterations.
+
+Browser POST operations send `X-CSRF-Token` from login or GET `/api/session`.
+The supplied UI keeps that token in memory and uses the HttpOnly cookie.
+CLI/API clients instead send `Authorization: Bearer <token>`; they do not need a
+CSRF header. Cross-site browser mutations are rejected. POST `/api/logout`
+revokes the current session. Factory reset removes the device password.
+
+Public GET `/api/info` exposes only identity, version and setup availability.
+First-setup POST `/api/setup` accepts `ssid`, `wifi_password`, and `password` only
+on the WPA2 setup interface while unconfigured. After that, Wi-Fi changes need
+normal authentication through `/api/settings/wifi`. Wi-Fi accepts 1–32 byte SSIDs,
+an empty password for open networks, 8–63 byte passphrases or a 64-digit hex PSK.
+Device passwords are 10–128 bytes. Field sizes refer to UTF-8 bytes.
+
+## Commands and observations
+
+POST `/api/command` with exactly `control` and `value`, for example:
+
+```json
+{"control":"heat_setpoint","value":31.5}
+```
+
+Controls: `mode` with `off|heat|cool`, `preset` with `eco|quiet|turbo`, and
+`heat_setpoint`/`cool_setpoint` in Celsius at 0.5°C steps within configured limits
+(default 5–60°C). JSON bodies are capped at 512 bytes. Extra/duplicate fields,
+non-finite numbers, unsupported types, and trailing non-whitespace are rejected.
+
+`200 {"accepted":true,"confirmed":false}` means queued, not applied. Observe
+`/api/status` for the current state, transaction result and recent events.
+`400` means malformed/unsupported; `401` means authentication or CSRF failed;
+`409` means disabled writes, busy, maintenance, stale data or disconnected Wi-Fi;
+`503` means resources/maintenance could not be obtained. Do not automatically retry
+control requests; a lost HTTP response may mean the command was accepted.
+
+Unknown or stale observations are JSON `null`. `centiC` fields use hundredths of
+Celsius. `heat_target_centiC`/`cool_target_centiC` represent the core's remembered
+targets and are not proof of an applied command. The web interface polls status
+every two seconds while visible and disables controls when the connection fails.
+
+Phase values: 0 listening, 1 settling, 2 awaiting ACK, 3 restoring, 4 confirming.
+Result values: 0 none, 1 pending, 2 confirmed, 3 expired, 4 rejected, 5 uncertain,
+6 mismatch, 7 bus lost, 8 deadline. Recent events are RAM-only and capped at 32.
+Trace adds up to 1024 RX bytes and task-drain timestamps; these timestamps do not
+measure physical inter-character spacing. No arbitrary register write is exposed.
+
+POST `/api/settings/writes` with `{"enabled":true}` or false persists permission
+without commanding the pump. New devices and factory-reset devices default false.
+Disabling cancels queued work. All control gates remain active when enabled.
+
+POST `/api/firmware` with raw `application/octet-stream` HaierSAC3.bin data,
+not multipart. The image must be C3-targeted, named HaierSAC3 in its application
+descriptor, carry a valid appended SHA256, and fit the release budget/slot.
+Successful acceptance schedules reboot. Runtime firmware is unchanged on a failed
+upload. This is authenticated upload, not a secure-boot firmware-signing scheme.
+
+The API intentionally differs from the C6's HMAC/port-8070 protocol. Its old CLI
+and Home Assistant component are not compatible. Use this repository's client.
+
+## CLI examples
+
+Python's standard library is sufficient; the password is securely prompted:
+
+```sh
+python scripts/device_api.py --host haier-c3-xxxxxx.local status
+python scripts/device_api.py --host 192.168.1.50 writes enable
+python scripts/device_api.py --host 192.168.1.50 heat_setpoint 31.5
+python scripts/device_api.py --host 192.168.1.50 mode heat
+python scripts/device_api.py --host 192.168.1.50 preset quiet
+python scripts/device_api.py --host 192.168.1.50 trace --out trace.json
+python scripts/device_api.py --host 192.168.1.50 firmware dist/haier-c3-1.0.0/HaierSAC3.bin
+```
+
+For scripts, use `--password-file /private/device.key` with appropriate filesystem
+permissions. Do not put the password in a command-line argument or shell history.
