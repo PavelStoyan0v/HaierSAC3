@@ -24,6 +24,13 @@ budget, validate image identity/SHA256, and retain dependency locks/checksums.
 
 ## Hardware acceptance
 
+Version 1.0.2 corrects setup-interface detection for IPv4-mapped IPv6 HTTP sockets.
+After application-only flashing and verification, `haier setup-check` made a real
+HTTP request to the AP address and received HTTP 200 with version=1.0.2,
+configured=false and setup_allowed=true. The UI regression shows the setup form
+for this response. Native tests cover IPv4, mapped IPv6 and rejection of other
+interface addresses. No Wi-Fi credentials or pump commands were submitted by this check.
+
 Version 1.0.1 was application-only flashed to ota_0 on COM13, preserving NVS and
 OTA metadata. Written data verification passed. The running Wi-Fi driver reports
 `setup_open=1 setup_auth=open`; console status still reports writes=0 and sent=0.

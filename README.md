@@ -34,6 +34,8 @@ free heap and stack headroom are exposed by the API and must be checked on the a
 
 Version 1.0.1 makes setup Wi-Fi open while retaining device-login authentication
 for normal controls and Wi-Fi changes after initial setup.
+Version 1.0.2 fixes setup-page detection on dual-stack sockets, verified with a
+real HTTP request through the board's setup IP. `haier setup-check` prints this response.
 
 ## Build
 
