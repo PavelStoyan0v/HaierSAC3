@@ -67,7 +67,7 @@ partition remains reserved for layout compatibility; setup Wi-Fi is now open.
 Gzip web assets are
 embedded in each firmware image; there is no filesystem or CDN.
 
-Build outputs are in `dist/haier-c3-1.0.1/`, with SHA256 checksums, flash offsets,
+Build outputs are in `dist/haier-c3-1.0.2/`, with SHA256 checksums, flash offsets,
 memory report, and a ZIP. `HaierSAC3.bin` is the OTA application;
 `HaierSAC3-usb.bin` is the merged initial USB image. Neither contains device secrets.
 
@@ -78,7 +78,7 @@ these offsets replace its bootloader, partition table and first application.
 With the C3 connected, choose the actual port (COM13 was observed here):
 
 ```sh
-python -m esptool --chip esp32c3 --port COM13 write_flash 0x0 dist/haier-c3-1.0.1/HaierSAC3-usb.bin
+python -m esptool --chip esp32c3 --port COM13 write_flash 0x0 dist/haier-c3-1.0.2/HaierSAC3-usb.bin
 ```
 
 There is no automatic erase, flash, or pump write in any build script. If migrating

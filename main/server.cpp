@@ -2,6 +2,7 @@
 #include "config.hpp"
 #include "auth.hpp"
 #include "image_policy.hpp"
+#include "setup_address.hpp"
 #include "haier/api.hpp"
 #include "web_asset.hpp"
 #include <atomic>
@@ -124,11 +125,21 @@ bool password_matches(const char *password) {
 }
 bool from_setup_ap(httpd_req_t *r) {
     if (!network_setup_open()) return false;
-    sockaddr_in address{}; socklen_t length=sizeof(address);
+    sockaddr_storage address{}; socklen_t length=sizeof(address);
     esp_netif_ip_info_t info{};
     auto *ap=esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
-    return ap && esp_netif_get_ip_info(ap,&info)==ESP_OK &&
-        getsockname(httpd_req_to_sockfd(r),reinterpret_cast<sockaddr *>(&address),&length)==0 && address.sin_addr.s_addr==info.ip.addr;
+    if (!ap || esp_netif_get_ip_info(ap,&info)!=ESP_OK ||
+        getsockname(httpd_req_to_sockfd(r),reinterpret_cast<sockaddr *>(&address),&length)!=0) return false;
+    const auto *expected=reinterpret_cast<const uint8_t *>(&info.ip.addr);
+    if (address.ss_family==AF_INET) {
+        const auto *ipv4=reinterpret_cast<const sockaddr_in *>(&address);
+        return setup_address::matches(reinterpret_cast<const uint8_t *>(&ipv4->sin_addr),4,expected);
+    }
+    if (address.ss_family==AF_INET6) {
+        const auto *ipv6=reinterpret_cast<const sockaddr_in6 *>(&address);
+        return setup_address::matches(reinterpret_cast<const uint8_t *>(&ipv6->sin6_addr),16,expected);
+    }
+    return false;
 }
 bool wifi_valid(const char *ssid,const char *password) {
     if (!ssid || !password || !ssid[0] || std::strlen(ssid)>32 || std::strlen(password)>64) return false;

@@ -15,7 +15,8 @@ binary = out / ("core_test.exe" if os.name == "nt" else "core_test")
 msvc = Path(compiler[0]).name.lower() in ('cl', 'cl.exe')
 for name, sources in [('core_test', [root/'components/haier/core.cpp', root/'tests/core_test.cpp']),
                       ('auth_test', [root/'tests/auth_test.cpp']),
-                      ('image_test', [root/'tests/image_test.cpp'])]:
+                      ('image_test', [root/'tests/image_test.cpp']),
+                      ('setup_address_test', [root/'tests/setup_address_test.cpp'])]:
     binary = out / (name + ('.exe' if os.name == 'nt' else ''))
     options = (['/nologo','/std:c++17','/EHsc','/W3','/UNDEBUG', '/Fe:' + str(binary)] if msvc else
                ['-std=c++17','-Wall','-Wextra','-Werror','-O1','-UNDEBUG','-fno-exceptions','-fno-rtti','-o',str(binary)])

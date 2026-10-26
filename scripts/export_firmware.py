@@ -23,7 +23,7 @@ def validate_image(data):
 
 def export(root):
     build=root/'build'; image=build/'HaierSAC3.bin'; data=image.read_bytes(); validate_image(data)
-    target=root/'dist'/'haier-c3-1.0.1'; target.mkdir(parents=True,exist_ok=True)
+    target=root/'dist'/'haier-c3-1.0.2'; target.mkdir(parents=True,exist_ok=True)
     flash=json.loads((build/'flasher_args.json').read_text())
     files={}
     for offset,name in flash['flash_files'].items():
@@ -41,13 +41,13 @@ def export(root):
     args=['--chip','esp32c3','--port','COM13','write_flash','--flash_size','4MB','--flash_mode',settings['flash_mode'],'--flash_freq',settings['flash_freq']]
     for offset,name in files.items(): args += [offset,name]
     (target/'flash_args.txt').write_text(' '.join(args)+'\n')
-    manifest={'project':'HaierSAC3','version':'1.0.1','chip':'esp32c3','flash_bytes':0x400000,'app_bytes':len(data),
+    manifest={'project':'HaierSAC3','version':'1.0.2','chip':'esp32c3','flash_bytes':0x400000,'app_bytes':len(data),
         'release_budget_bytes':BUDGET,'slot_bytes':SLOT_SIZE,'slot_headroom_bytes':SLOT_SIZE-len(data),'flash_files':files,
         'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip() if (root/'.git'/'HEAD').exists() and subprocess.run(['git','rev-parse','--verify','HEAD'],cwd=root,capture_output=True).returncode==0 else 'uncommitted'}
     (target/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     entries=sorted(p for p in target.iterdir() if p.is_file() and p.name!='SHA256SUMS')
     (target/'SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in entries))
-    archive=root/'dist'/'haier-c3-1.0.1.zip'
+    archive=root/'dist'/'haier-c3-1.0.2.zip'
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
         for p in sorted(target.iterdir()): z.write(p,p.name)
     print(json.dumps(manifest,indent=2)); print(archive)

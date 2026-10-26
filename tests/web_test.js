@@ -25,5 +25,8 @@ async function tick(){await new Promise(resolve=>setImmediate(resolve));}
  const command=calls.at(-1);assert.equal(command.path,'/api/command');assert.equal(command.options.headers['X-CSRF-Token'],'test');
  assert.deepEqual(JSON.parse(command.options.body),{control:'heat_setpoint',value:31.5});assert.match(node('message').textContent,/not confirmation/);
  assert.equal(calls.filter(c=>c.path==='/api/command').length,1);
+ context.fetch=async()=>({ok:true,status:200,json:async()=>({configured:false,setup_allowed:true,hostname:'haier-test',version:'1.0.2'})});
+ await vm.runInContext('init()',context);
+ assert.equal(node('setup').hidden,false);assert.equal(node('unconfigured').hidden,true);
  console.log('Embedded UI: stale/disconnected readings, gating, background polling, CSRF and no command retries passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});

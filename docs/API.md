@@ -81,7 +81,7 @@ python scripts/device_api.py --host 192.168.1.50 heat_setpoint 31.5
 python scripts/device_api.py --host 192.168.1.50 mode heat
 python scripts/device_api.py --host 192.168.1.50 preset quiet
 python scripts/device_api.py --host 192.168.1.50 trace --out trace.json
-python scripts/device_api.py --host 192.168.1.50 firmware dist/haier-c3-1.0.1/HaierSAC3.bin
+python scripts/device_api.py --host 192.168.1.50 firmware dist/haier-c3-1.0.2/HaierSAC3.bin
 ```
 
 For scripts, use `--password-file /private/device.key` with appropriate filesystem
