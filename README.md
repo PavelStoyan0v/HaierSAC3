@@ -26,6 +26,10 @@ The attached device was identified on COM13 as ESP32-C3 revision 0.4, single-cor
 write firmware. This implementation has not been flashed or validated on a pump;
 consult the validation checklist before handover.
 
+Verified Windows build: **899,120-byte application**, with 1,132,496 bytes spare
+in each OTA slot. Static DRAM use is 115,154 bytes; actual free heap and stack
+headroom are exposed by the device API and must be checked on the assembly.
+
 ## Build
 
 ESP-IDF **5.4.1** at commit `4c2820d377d1375e787bcef612f0c32c1427d183`
@@ -77,6 +81,10 @@ use a full erase for a fresh device; this also changes any previous handover lab
 Open the USB console at 115200 baud and run `haier label` to print the per-device
 setup network, WPA2 password, setup URL, and home-network hostname. Supply these
 on a private handover label. New devices start with writes disabled.
+
+The merged USB image is for **initial installation only**: its padded data regions
+overwrite saved Wi-Fi, login, OTA metadata and setup identity, so it produces a
+new handover label. Use browser OTA for routine updates to preserve configuration.
 
 Console: `haier status`, `registers`, `label`, `setup`, `reset`, and
 `writes enable|disable`. All are prefixed by `haier`. USB access is trusted physical

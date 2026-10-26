@@ -5,6 +5,17 @@ retained protocol core, not proof that this C3 assembly is validated.
 
 ## Automated verification
 
+Verified on 2026-10-26: the pinned ESP-IDF 5.4.1 Windows C3 build passes without
+compiler warnings. The 899,120-byte application passes project/chip/SHA256 and
+size validation, with 1,132,496 bytes spare per slot. Static DRAM use is 115,154
+bytes (35.84% of the linker's 321,296-byte DRAM region). These are build figures,
+not measured runtime free heap.
+
+All three native test executables pass (protocol/core, authentication/session,
+and OTA image policy), as do 12 Python client/packaging tests and the embedded
+JavaScript UI scenarios. GitHub's Ubuntu portable-test job also passes. The
+separate Linux firmware CI job publishes its build/package result in Actions.
+
 Run the native core tests (including captured bus traffic, lost ACK, power-on
 sequencing, disabled writes and disconnect cancellation), native authentication
 tests, Python packaging/partition/client tests, and JavaScript browser-model tests.
