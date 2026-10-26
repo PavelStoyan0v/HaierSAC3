@@ -16,7 +16,7 @@ internet are not needed. The setup Wi-Fi is open; no Wi-Fi password is required.
    Check the water readings against the wired
    remote. New installations start in monitoring mode.
 5. Have the installer verify the RS485 and relay arrangement. Then enable writes
-   under **Settings & maintenance**. Enabling permission sends no pump command.
+   under **Settings**. Enabling permission sends no pump command.
 
 Mode, preset and water-target changes show observed results below the controls.
 A queued command is not yet applied. Wait for **Confirmed** and check the observed

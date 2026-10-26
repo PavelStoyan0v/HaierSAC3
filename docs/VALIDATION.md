@@ -24,6 +24,20 @@ budget, validate image identity/SHA256, and retain dependency locks/checksums.
 
 ## Hardware acceptance
 
+Version 1.0.3 was application-only flashed and verified on COM13. The real radio
+scan completed with four unique visible networks and error=0; HTTP GET on the
+scan endpoint returned 200 with those results. Setup info returned version=1.0.3,
+configured=false and setup_allowed=true. Pump writes remained disabled with sent=0.
+The nearby SSIDs are retained only in ignored local diagnostics, not this repository.
+
+The full mobile-width Chrome regression passes: Haier Super Aqua header with no
+filler footer, visible-network selection, hidden-network manual entry, scan
+failure/retry, blank and one-character setup passwords, automatic password-free
+entry, short-password login, and adding/removing the device password. Four native
+executables, 12 Python tests and the embedded JS regression also pass. Existing
+device credentials were preserved by the update; no test Wi-Fi settings or
+authentication changes were submitted to the physical device.
+
 Version 1.0.2 corrects setup-interface detection for IPv4-mapped IPv6 HTTP sockets.
 After application-only flashing and verification, `haier setup-check` made a real
 HTTP request to the AP address and received HTTP 200 with version=1.0.2,
