@@ -24,6 +24,12 @@ budget, validate image identity/SHA256, and retain dependency locks/checksums.
 
 ## Hardware acceptance
 
+Version 1.0.1 was application-only flashed to ota_0 on COM13, preserving NVS and
+OTA metadata. Written data verification passed. The running Wi-Fi driver reports
+`setup_open=1 setup_auth=open`; console status still reports writes=0 and sent=0.
+Its application is 898,800 bytes and the packaging/client/UI checks pass. Setup
+network access no longer needs a Wi-Fi password; normal device login is retained.
+
 - [x] USB flash the verified C3 on COM13 and verify written data (2026-10-26).
       The prior 4 MB flash was backed up locally in ignored `private/` storage.
       USB console startup and handover label retrieval succeeded. Status reported
