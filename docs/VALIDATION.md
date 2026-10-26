@@ -22,9 +22,14 @@ tests, Python packaging/partition/client tests, and JavaScript browser-model tes
 Build with the pinned IDF, retain the memory report, enforce the 1.6 MiB image
 budget, validate image identity/SHA256, and retain dependency locks/checksums.
 
-## Hardware acceptance — pending until explicitly performed
+## Hardware acceptance
 
-- [ ] Flash the C3 deliberately, collect its handover label, and check boot/reset.
+- [x] USB flash the verified C3 on COM13 and verify written data (2026-10-26).
+      The prior 4 MB flash was backed up locally in ignored `private/` storage.
+      USB console startup and handover label retrieval succeeded. Status reported
+      writes=0, online=0, fresh=0, sent=0, confirmed=0 before Wi-Fi setup.
+      Device-specific setup credentials remain private and are not in this repository.
+- [ ] Check physical reset/button behavior and recovery on the assembled device.
 - [ ] Verify 3.3 V logic, relay polarity, startup state, and remote operation with
       USB/controller power removed. Prove both A/B remote contacts reconnect.
 - [ ] First setup from a phone; 2.4 GHz Wi-Fi; correct and incorrect credentials;

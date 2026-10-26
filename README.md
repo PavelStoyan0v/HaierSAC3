@@ -23,8 +23,10 @@ MQTT, Zigbee, schedules, DHW, room PID, and historical storage are omitted.
 
 The attached device was identified on COM13 as ESP32-C3 revision 0.4, single-core
 160 MHz, 4 MB embedded XMC flash, native USB Serial/JTAG. Identification did not
-write firmware. This implementation has not been flashed or validated on a pump;
-consult the validation checklist before handover.
+write firmware. HaierSAC3 has since been USB-flashed to this board, the written
+data verified by esptool, and console startup checked with writes disabled and
+zero commands sent. Pump integration and the remaining physical acceptance
+checks are pending; consult the validation checklist before handover.
 
 Verified Windows build: **899,120-byte application**, with 1,132,496 bytes spare
 in each OTA slot. Static DRAM use is 115,154 bytes; actual free heap and stack
