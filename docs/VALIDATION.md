@@ -24,6 +24,28 @@ budget, validate image identity/SHA256, and retain dependency locks/checksums.
 
 ## Hardware acceptance
 
+Version 1.0.4 setup-flow acceptance passed on the actual C3 (2026-10-26):
+
+- Wrong password: explicit authentication failure, unconfigured state retained,
+  no unsuccessful credentials saved, and AP available for retry.
+- Missing network: explicit not-found failure with the same fresh-setup behavior.
+- Retry with a valid home-network key: authentication, DHCP/IPv4 and persistence
+  confirmed before success; the AP closed after the ten-second confirmation window.
+- HTTP, mDNS and Windows hostname resolution all reached the same confirmed LAN
+  address from a computer connected to the home Wi-Fi, independently of the AP.
+- A one-character optional device password was saved and successfully authenticated.
+- An authenticated Wi-Fi change with an invalid replacement password failed and
+  restored the previous working connection and LAN HTTP access.
+- After testing, setup was factory-reset and verified unconfigured with its open
+  setup AP available. The computer was left on its original home Wi-Fi.
+
+The full browser regression covers queue acceptance without success, association
+without DHCP, authentication failure, timeout, status loss, retry, and reloading
+mid-attempt. Hostname/IP links remain absent until confirmation and navigation is
+always explicit. These cases now run in CI with a locked Playwright dependency.
+Five native test executables and 12 Python helper tests also pass. Device-specific
+credentials, SSIDs and LAN addresses are kept out of this repository's test record.
+
 Version 1.0.3 was application-only flashed and verified on COM13. The real radio
 scan completed with four unique visible networks and error=0; HTTP GET on the
 scan endpoint returned 200 with those results. Setup info returned version=1.0.3,
