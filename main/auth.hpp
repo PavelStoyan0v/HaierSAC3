@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstring>
 namespace security {
+inline bool password_valid(const char *password) { return password && std::strlen(password)<=128; }
 inline bool equal(const char *a, const char *b, size_t n) {
     volatile unsigned difference = 0;
     for (size_t i=0; i<n; ++i) difference |= unsigned(uint8_t(a[i]) ^ uint8_t(b[i]));

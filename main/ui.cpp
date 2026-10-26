@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 #include <unistd.h>
+#include <new>
 #include "driver/gpio.h"
 #include "esp_console.h"
 #include "esp_timer.h"
@@ -12,7 +13,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 namespace {
-int setup_check() {
+int setup_check(const char *path="/api/info") {
     esp_netif_ip_info_t info{};
     auto *ap=esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
     if(!ap || !network_setup_open() || esp_netif_get_ip_info(ap,&info)!=ESP_OK) {
@@ -23,13 +24,27 @@ int setup_check() {
     setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));
     sockaddr_in target{}; target.sin_family=AF_INET; target.sin_port=htons(80); target.sin_addr.s_addr=info.ip.addr;
     if(connect(fd,reinterpret_cast<sockaddr *>(&target),sizeof(target))!=0) { close(fd); return 1; }
-    const char request[]="GET /api/info HTTP/1.1\r\nHost: 192.168.4.1\r\nConnection: close\r\n\r\n";
-    send(fd,request,sizeof(request)-1,0);
+    char request[256];
+    const int length=std::snprintf(request,sizeof(request),"GET %s HTTP/1.1\r\nHost: 192.168.4.1\r\nConnection: close\r\n\r\n",path);
+    send(fd,request,length,0);
     char buffer[512]; int n;
     while((n=recv(fd,buffer,sizeof(buffer)-1,0))>0) { buffer[n]=0; std::printf("%s",buffer); }
     std::puts(""); close(fd); return 0;
 }
 int cli(int argc,char **argv) {
+    if(argc==2 && !std::strcmp(argv[1],"wifi-check")) return setup_check("/api/wifi/networks");
+    if(argc==2 && !std::strcmp(argv[1],"wifi-scan")) {
+        if(!network_scan_start()) { std::puts("Scan unavailable"); return 1; }
+        auto result=new(std::nothrow) WifiScan;
+        if(!result) return 1;
+        for(int i=0;i<100;++i) {
+            network_scan_results(*result); if(!result->scanning) break;
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
+        std::printf("wifi_scan ready=%d scanning=%d networks=%u error=%d\n",result->ready,result->scanning,unsigned(result->count),result->error);
+        const bool ok=result->ready && !result->scanning && !result->error;
+        delete result; return ok?0:1;
+    }
     if(argc==2 && !std::strcmp(argv[1],"setup-check")) return setup_check();
     if(argc<2 || !std::strcmp(argv[1],"status")) {
         const auto v=bus_view(); char ip[20]; network_address(ip,sizeof(ip));
@@ -61,7 +76,7 @@ int cli(int argc,char **argv) {
             std::puts("");
         } return 0;
     }
-    std::puts("haier status | registers | label | setup | setup-check | reset | writes enable|disable"); return 1;
+    std::puts("haier status | registers | label | setup | setup-check | wifi-scan | reset | writes enable|disable"); return 1;
 }
 void worker(void *) {
     if(board::button<0) { vTaskDelete(nullptr); return; }

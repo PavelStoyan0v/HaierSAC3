@@ -39,6 +39,16 @@ bool network_setup_open();
 const char *network_hostname();
 void network_address(char *out, size_t size);
 bool device_configured();
+bool device_password_required();
+struct WifiNetwork { char ssid[33]{}; int rssi=0; bool secured=false; };
+struct WifiScan {
+    WifiNetwork networks[32]{};
+    size_t count=0;
+    bool scanning=false, ready=false;
+    int error=0;
+};
+bool network_scan_start();
+void network_scan_results(WifiScan &out);
 void server_start();
 bool server_password_set(const char *password);
 void server_forget_sessions();

@@ -116,7 +116,8 @@ bool hash_password(const char *password,const uint8_t salt[16],uint8_t out[32]) 
         reinterpret_cast<const uint8_t *>(password),std::strlen(password),salt,16,60000,32,out)==0;
 }
 bool password_matches(const char *password) {
-    if (!password || std::strlen(password)<10 || std::strlen(password)>128) return false;
+    if (!security::password_valid(password)) return false;
+    if(!device_password_required()) return device_configured() && !password[0];
     nvs_handle_t h; if (nvs_open("auth",NVS_READONLY,&h)!=ESP_OK) return false;
     uint8_t salt[16],expected[32],actual[32]; size_t s=sizeof(salt),d=sizeof(expected);
     bool ok=nvs_get_blob(h,"salt",salt,&s)==ESP_OK && s==16 && nvs_get_blob(h,"hash",expected,&d)==ESP_OK && d==32;
@@ -163,16 +164,11 @@ esp_err_t info(httpd_req_t *r) {
     cJSON_AddStringToObject(j.get(),"hostname",network_hostname());
     cJSON_AddStringToObject(j.get(),"version",esp_app_get_description()->version);
     cJSON_AddBoolToObject(j.get(),"configured",device_configured());
+    cJSON_AddBoolToObject(j.get(),"password_required",device_password_required());
     cJSON_AddBoolToObject(j.get(),"setup_allowed",!device_configured() && from_setup_ap(r));
     return send(r,j.get());
 }
-esp_err_t login(httpd_req_t *r) {
-    if (!origin_ok(r)) return error(r,"403 Forbidden","Origin rejected");
-    if (!throttle.allowed(now())) return error(r,"429 Too Many Requests","Wait before trying again");
-    auto j=read_json(r);
-    if (!j || cJSON_GetArraySize(j.get())!=1) return error(r,"400 Bad Request","Expected password");
-    if (!password_matches(str(j.get(),"password"))) { throttle.failed(now()); return error(r,"401 Unauthorized","Incorrect password"); }
-    throttle.success();
+esp_err_t issue_session(httpd_req_t *r) {
     if (invalidate.exchange(false)) sessions.clear();
     char token[65],csrf[65],cookie[192]; random_hex(token); random_hex(csrf);
     sessions.create(token,csrf,now());
@@ -182,18 +178,54 @@ esp_err_t login(httpd_req_t *r) {
     cJSON_AddStringToObject(result.get(),"token",token); cJSON_AddStringToObject(result.get(),"csrf",csrf);
     cJSON_AddNumberToObject(result.get(),"expires_in",28800); return send(r,result.get());
 }
+esp_err_t login(httpd_req_t *r) {
+    if (!origin_ok(r)) return error(r,"403 Forbidden","Origin rejected");
+    if (!throttle.allowed(now())) return error(r,"429 Too Many Requests","Wait before trying again");
+    auto j=read_json(r);
+    if (!j || cJSON_GetArraySize(j.get())!=1) return error(r,"400 Bad Request","Expected password");
+    if (!password_matches(str(j.get(),"password"))) { throttle.failed(now()); return error(r,"401 Unauthorized","Incorrect password"); }
+    throttle.success(); return issue_session(r);
+}
 esp_err_t setup(httpd_req_t *r) {
     if (!origin_ok(r) || device_configured() || !from_setup_ap(r)) return error(r,"403 Forbidden","Use the setup Wi-Fi for first setup");
     auto j=read_json(r);
     const char *ssid=j?str(j.get(),"ssid"):nullptr,*wifi=j?str(j.get(),"wifi_password"):nullptr,*password=j?str(j.get(),"password"):nullptr;
-    if (!j || cJSON_GetArraySize(j.get())!=3 || !wifi_valid(ssid,wifi) || !password || std::strlen(password)<10 || std::strlen(password)>128)
-        return error(r,"400 Bad Request","Check Wi-Fi details and use a 10-128 byte device password");
+    if (!j || cJSON_GetArraySize(j.get())!=3 || !wifi_valid(ssid,wifi) || !security::password_valid(password))
+        return error(r,"400 Bad Request","Invalid Wi-Fi details or device password");
     if (!quiesce()) return error(r,"503 Service Unavailable","Bus not quiescent");
     const bool saved=server_password_set(password); bus_end_maintenance();
     if (!saved) return error(r,"500 Internal Server Error","Password storage failed");
     // The network task waits briefly before disconnecting the browser.
     if (!network_apply(ssid,wifi)) return error(r,"503 Service Unavailable","Wi-Fi settings busy; log in and retry");
     return accepted(r);
+}
+esp_err_t scan_networks(httpd_req_t *r) {
+    const bool mutation=r->method==HTTP_POST;
+    const bool first_setup=!device_configured() && from_setup_ap(r);
+    char token[65]{};
+    if(!first_setup && !authorize(r,mutation,token)) return error(r,"401 Unauthorized","Log in again");
+    if(mutation && !origin_ok(r)) return error(r,"403 Forbidden","Origin rejected");
+    if(mutation && r->content_len) {
+        auto body=read_json(r);
+        if(!body || cJSON_GetArraySize(body.get())!=0) return error(r,"400 Bad Request","Expected an empty scan request");
+    }
+    if(mutation && !network_scan_start()) return error(r,"409 Conflict","Wi-Fi scan unavailable; retry");
+    auto result=std::unique_ptr<WifiScan>(new(std::nothrow) WifiScan);
+    if(!result) return error(r,"503 Service Unavailable","Insufficient memory");
+    network_scan_results(*result);
+    Json j(cJSON_CreateObject(),cJSON_Delete);
+    cJSON_AddBoolToObject(j.get(),"scanning",result->scanning);
+    cJSON_AddBoolToObject(j.get(),"ready",result->ready);
+    cJSON_AddNumberToObject(j.get(),"error",result->error);
+    auto *networks=cJSON_AddArrayToObject(j.get(),"networks");
+    for(size_t i=0;i<result->count;++i) {
+        auto *entry=cJSON_CreateObject(); cJSON_AddItemToArray(networks,entry);
+        cJSON_AddStringToObject(entry,"ssid",result->networks[i].ssid);
+        cJSON_AddNumberToObject(entry,"rssi",result->networks[i].rssi);
+        cJSON_AddBoolToObject(entry,"secured",result->networks[i].secured);
+    }
+    if(mutation) httpd_resp_set_status(r,"202 Accepted");
+    return send(r,j.get());
 }
 void nullable(cJSON *j,const char *key,bool valid,int value) {
     if(valid) cJSON_AddNumberToObject(j,key,value); else cJSON_AddNullToObject(j,key);
@@ -303,6 +335,8 @@ esp_err_t api(httpd_req_t *r) {
     if(restart_pending) return error(r,"503 Service Unavailable","Rebooting");
     char token[65]{}; const bool mutation=r->method!=HTTP_GET;
     const auto *session=authorize(r,mutation,token);
+    if(!session && !mutation && !std::strcmp(r->uri,"/api/session") && device_configured() && !device_password_required())
+        return issue_session(r);
     if(!session) return error(r,"401 Unauthorized","Log in again");
     if(mutation && firmware_busy()) return error(r,"409 Conflict","Firmware maintenance in progress");
     if(!mutation) {
@@ -312,6 +346,10 @@ esp_err_t api(httpd_req_t *r) {
         return status(r,!std::strcmp(r->uri,"/api/trace"));
     }
     if(!std::strcmp(r->uri,"/api/logout")) {
+        if(r->content_len) {
+            auto body=read_json(r);
+            if(!body || cJSON_GetArraySize(body.get())!=0) return error(r,"400 Bad Request","Expected an empty logout request");
+        }
         sessions.revoke(token); httpd_resp_set_hdr(r,"Set-Cookie","haier_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"); return accepted(r);
     }
     if(!std::strcmp(r->uri,"/api/firmware")) return upload(r);
@@ -331,6 +369,12 @@ esp_err_t api(httpd_req_t *r) {
         const char *ssid=str(j.get(),"ssid"),*password=str(j.get(),"wifi_password");
         if(cJSON_GetArraySize(j.get())!=2 || !wifi_valid(ssid,password)) return error(r,"400 Bad Request","Invalid Wi-Fi configuration");
         if(!network_apply(ssid,password)) return error(r,"409 Conflict","Network settings busy");
+    } else if(!std::strcmp(r->uri,"/api/settings/password")) {
+        const char *password=str(j.get(),"password");
+        if(cJSON_GetArraySize(j.get())!=1 || !security::password_valid(password)) return error(r,"400 Bad Request","Invalid password");
+        if(!quiesce()) return error(r,"503 Service Unavailable","Bus not quiescent");
+        const bool saved=server_password_set(password); bus_end_maintenance();
+        if(!saved) return error(r,"500 Internal Server Error","Password storage failed");
     } else return error(r,"404 Not Found","Unknown endpoint");
     return accepted(r);
 }
@@ -353,11 +397,18 @@ void supervisor(void *) {
 }
 } // namespace
 bool server_password_set(const char *password) {
-    if(!password || std::strlen(password)<10 || std::strlen(password)>128) return false;
-    uint8_t salt[16],hash[32]; esp_fill_random(salt,sizeof(salt));
-    if(!hash_password(password,salt,hash)) return false;
+    if(!security::password_valid(password)) return false;
+    uint8_t salt[16]{},hash[32]{};
+    const bool enabled=password[0]!=0;
+    if(enabled) { esp_fill_random(salt,sizeof(salt)); if(!hash_password(password,salt,hash)) return false; }
     nvs_handle_t h; if(nvs_open("auth",NVS_READWRITE,&h)!=ESP_OK) return false;
-    bool ok=nvs_set_blob(h,"salt",salt,sizeof(salt))==ESP_OK && nvs_set_blob(h,"hash",hash,sizeof(hash))==ESP_OK && nvs_commit(h)==ESP_OK;
+    bool ok=true;
+    if(enabled) ok=nvs_set_blob(h,"salt",salt,sizeof(salt))==ESP_OK && nvs_set_blob(h,"hash",hash,sizeof(hash))==ESP_OK;
+    else {
+        const auto a=nvs_erase_key(h,"salt"),b=nvs_erase_key(h,"hash");
+        ok=(a==ESP_OK || a==ESP_ERR_NVS_NOT_FOUND) && (b==ESP_OK || b==ESP_ERR_NVS_NOT_FOUND);
+    }
+    ok=ok && nvs_set_u8(h,"no_password",!enabled)==ESP_OK && nvs_set_u8(h,"configured",1)==ESP_OK && nvs_commit(h)==ESP_OK;
     nvs_close(h); server_forget_sessions(); return ok;
 }
 void server_forget_sessions() { invalidate=true; }
@@ -376,8 +427,9 @@ void server_start() {
     };
     route("/",HTTP_GET,home); route("/api/info",HTTP_GET,info);
     route("/api/setup",HTTP_POST,setup); route("/api/login",HTTP_POST,login);
+    route("/api/wifi/networks",HTTP_GET,scan_networks); route("/api/wifi/networks",HTTP_POST,scan_networks);
     for(const char *uri:{"/api/session","/api/status","/api/trace"}) route(uri,HTTP_GET,api);
-    for(const char *uri:{"/api/logout","/api/command","/api/settings/writes","/api/settings/wifi","/api/firmware"}) route(uri,HTTP_POST,api);
+    for(const char *uri:{"/api/logout","/api/command","/api/settings/writes","/api/settings/wifi","/api/settings/password","/api/firmware"}) route(uri,HTTP_POST,api);
     serving=true;
     ESP_ERROR_CHECK(xTaskCreate(supervisor,"boot_guard",4096,nullptr,3,nullptr)==pdPASS?ESP_OK:ESP_ERR_NO_MEM);
 }

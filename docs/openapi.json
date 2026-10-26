@@ -1,25 +1,664 @@
 {
   "openapi": "3.0.3",
-  "info": {"title": "HaierSAC3 local API", "version": "1.0.2", "description": "Trusted LAN HTTP API. Cookie mutations require X-CSRF-Token from login or /api/session; bearer clients need no CSRF header. No automatic command retries. Temperatures ending centiC are hundredths of Celsius; stale observations are null."},
-  "servers": [{"url": "http://haier-c3-xxxxxx.local"}],
-  "security": [{"sessionCookie": []}, {"bearerAuth": []}],
+  "info": {
+    "title": "HaierSAC3 local API",
+    "version": "1.0.3",
+    "description": "Trusted LAN HTTP API. Cookie mutations require X-CSRF-Token from login or /api/session; bearer clients need no CSRF header. No automatic command retries. Temperatures ending centiC are hundredths of Celsius; stale observations are null."
+  },
+  "servers": [
+    {
+      "url": "http://haier-c3-xxxxxx.local"
+    }
+  ],
+  "security": [
+    {
+      "sessionCookie": []
+    },
+    {
+      "bearerAuth": []
+    }
+  ],
   "paths": {
-    "/api/info": {"get": {"security": [], "summary": "Public device identity and first-setup availability", "responses": {"200": {"description": "hostname, version, configured, setup_allowed"}}}},
-    "/api/setup": {"post": {"security": [], "summary": "First setup; available only on the open setup interface before a password exists", "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "required": ["ssid", "wifi_password", "password"], "properties": {"ssid": {"type": "string", "minLength": 1, "maxLength": 32}, "wifi_password": {"type": "string", "maxLength": 64}, "password": {"type": "string", "minLength": 10, "maxLength": 128}}}}}}, "responses": {"200": {"$ref": "#/components/responses/Accepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "403": {"description": "Already configured, incorrect origin, or not on setup interface"}, "503": {"description": "Bus or network maintenance busy"}}}},
-    "/api/login": {"post": {"security": [], "summary": "Create an eight-hour session; maximum four sessions", "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "required": ["password"], "properties": {"password": {"type": "string", "minLength": 10, "maxLength": 128}}}}}}, "responses": {"200": {"description": "Sets HttpOnly SameSite=Strict cookie. Body contains bearer token, csrf token, expires_in (28800 seconds)."}, "401": {"$ref": "#/components/responses/Unauthorized"}, "429": {"description": "Global exponential login backoff, capped at 32 seconds"}}}},
-    "/api/session": {"get": {"summary": "Recover CSRF token after browser reload", "responses": {"200": {"description": "csrf string"}, "401": {"$ref": "#/components/responses/Unauthorized"}}}},
-    "/api/logout": {"post": {"parameters": [{"$ref": "#/components/parameters/Csrf"}], "summary": "Revoke current session and expire its cookie", "responses": {"200": {"$ref": "#/components/responses/Accepted"}, "401": {"$ref": "#/components/responses/Unauthorized"}}}},
-    "/api/status": {"get": {"summary": "Observed pump state, control readiness, counters and recent transaction events", "responses": {"200": {"description": "Status snapshot", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Status"}}}}, "401": {"$ref": "#/components/responses/Unauthorized"}}}},
-    "/api/trace": {"get": {"summary": "Status plus last 1024 RX bytes (hex), task-drain timestamps and register snapshot", "responses": {"200": {"description": "Status plus rx_hex, rx_times_ms, registers, snapshot_valid and block_age_ms. RAM only, 32 recent events. Timestamps do not measure electrical RTU gaps."}, "401": {"$ref": "#/components/responses/Unauthorized"}}}},
-    "/api/command": {"post": {"parameters": [{"$ref": "#/components/parameters/Csrf"}], "summary": "Queue a control request; acceptance does not confirm application", "requestBody": {"required": true, "content": {"application/json": {"schema": {"oneOf": [{"type": "object", "additionalProperties": false, "required": ["control", "value"], "properties": {"control": {"type": "string", "enum": ["mode"]}, "value": {"type": "string", "enum": ["off", "heat", "cool"]}}}, {"type": "object", "additionalProperties": false, "required": ["control", "value"], "properties": {"control": {"type": "string", "enum": ["preset"]}, "value": {"type": "string", "enum": ["eco", "quiet", "turbo"]}}}, {"type": "object", "additionalProperties": false, "required": ["control", "value"], "properties": {"control": {"type": "string", "enum": ["heat_setpoint", "cool_setpoint"]}, "value": {"type": "number", "minimum": 5, "maximum": 60, "multipleOf": 0.5}}}]}}}}, "responses": {"200": {"$ref": "#/components/responses/Accepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "409": {"description": "Disabled writes, maintenance, queue busy, offline, stale data or uncertain transaction state"}}}},
-    "/api/settings/writes": {"post": {"parameters": [{"$ref": "#/components/parameters/Csrf"}], "summary": "Persist write permission; sends no pump command", "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "required": ["enabled"], "properties": {"enabled": {"type": "boolean"}}}}}}, "responses": {"200": {"$ref": "#/components/responses/Accepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "503": {"description": "Bus maintenance busy"}}}},
-    "/api/settings/wifi": {"post": {"parameters": [{"$ref": "#/components/parameters/Csrf"}], "summary": "Queue new Wi-Fi settings; disconnects clients and opens temporary setup AP", "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "additionalProperties": false, "required": ["ssid", "wifi_password"], "properties": {"ssid": {"type": "string", "minLength": 1, "maxLength": 32}, "wifi_password": {"type": "string", "maxLength": 64}}}}}}, "responses": {"200": {"$ref": "#/components/responses/Accepted"}, "400": {"$ref": "#/components/responses/BadRequest"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "409": {"description": "Network or firmware maintenance busy"}}}},
-    "/api/firmware": {"post": {"parameters": [{"$ref": "#/components/parameters/Csrf"}], "summary": "Stream raw HaierSAC3.bin; do not send multipart data or the merged USB image", "requestBody": {"required": true, "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary", "maxLength": 1677721}}}}, "responses": {"200": {"description": "Accepted, then reboot. Writes stay paused until the new boot passes its health check."}, "400": {"description": "Wrong chip/project, invalid size/hash, or interrupted upload"}, "401": {"$ref": "#/components/responses/Unauthorized"}, "409": {"description": "Firmware maintenance in progress"}, "503": {"description": "Bus could not enter maintenance"}}}}
+    "/api/info": {
+      "get": {
+        "security": [],
+        "summary": "Public device identity and first-setup availability",
+        "responses": {
+          "200": {
+            "description": "hostname, version, configured, setup_allowed and password_required"
+          }
+        }
+      }
+    },
+    "/api/setup": {
+      "post": {
+        "security": [],
+        "summary": "First setup; available only on the open setup interface before a password exists",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "ssid",
+                  "wifi_password",
+                  "password"
+                ],
+                "properties": {
+                  "ssid": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  },
+                  "wifi_password": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 128,
+                    "description": "Optional device password. Empty disables login; nonempty has no minimum length."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "description": "Already configured, incorrect origin, or not on setup interface"
+          },
+          "503": {
+            "description": "Bus or network maintenance busy"
+          }
+        }
+      }
+    },
+    "/api/login": {
+      "post": {
+        "security": [],
+        "summary": "Create an eight-hour session; maximum four sessions",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "password"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 128,
+                    "description": "Optional device password. Empty disables login; nonempty has no minimum length."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sets HttpOnly SameSite=Strict cookie. Body contains bearer token, csrf token, expires_in (28800 seconds)."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "description": "Global exponential login backoff, capped at 32 seconds"
+          }
+        }
+      }
+    },
+    "/api/session": {
+      "get": {
+        "summary": "Recover CSRF token; creates a session automatically for configured password-free devices",
+        "responses": {
+          "200": {
+            "description": "csrf string"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/logout": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "summary": "Revoke current session and expire its cookie",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/status": {
+      "get": {
+        "summary": "Observed pump state, control readiness, counters and recent transaction events",
+        "responses": {
+          "200": {
+            "description": "Status snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/trace": {
+      "get": {
+        "summary": "Status plus last 1024 RX bytes (hex), task-drain timestamps and register snapshot",
+        "responses": {
+          "200": {
+            "description": "Status plus rx_hex, rx_times_ms, registers, snapshot_valid and block_age_ms. RAM only, 32 recent events. Timestamps do not measure electrical RTU gaps."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/command": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "summary": "Queue a control request; acceptance does not confirm application",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "control",
+                      "value"
+                    ],
+                    "properties": {
+                      "control": {
+                        "type": "string",
+                        "enum": [
+                          "mode"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "enum": [
+                          "off",
+                          "heat",
+                          "cool"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "control",
+                      "value"
+                    ],
+                    "properties": {
+                      "control": {
+                        "type": "string",
+                        "enum": [
+                          "preset"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "enum": [
+                          "eco",
+                          "quiet",
+                          "turbo"
+                        ]
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "control",
+                      "value"
+                    ],
+                    "properties": {
+                      "control": {
+                        "type": "string",
+                        "enum": [
+                          "heat_setpoint",
+                          "cool_setpoint"
+                        ]
+                      },
+                      "value": {
+                        "type": "number",
+                        "minimum": 5,
+                        "maximum": 60,
+                        "multipleOf": 0.5
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Disabled writes, maintenance, queue busy, offline, stale data or uncertain transaction state"
+          }
+        }
+      }
+    },
+    "/api/settings/writes": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "summary": "Persist write permission; sends no pump command",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "enabled"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "description": "Bus maintenance busy"
+          }
+        }
+      }
+    },
+    "/api/settings/wifi": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "summary": "Queue new Wi-Fi settings; disconnects clients and opens temporary setup AP",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "ssid",
+                  "wifi_password"
+                ],
+                "properties": {
+                  "ssid": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  },
+                  "wifi_password": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Network or firmware maintenance busy"
+          }
+        }
+      }
+    },
+    "/api/firmware": {
+      "post": {
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "summary": "Stream raw HaierSAC3.bin; do not send multipart data or the merged USB image",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "maxLength": 1677721
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted, then reboot. Writes stay paused until the new boot passes its health check."
+          },
+          "400": {
+            "description": "Wrong chip/project, invalid size/hash, or interrupted upload"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "409": {
+            "description": "Firmware maintenance in progress"
+          },
+          "503": {
+            "description": "Bus could not enter maintenance"
+          }
+        }
+      }
+    },
+    "/api/settings/password": {
+      "post": {
+        "summary": "Set or remove the device password; empty disables login and revokes existing sessions",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "password"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 128
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Accepted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      }
+    },
+    "/api/wifi/networks": {
+      "get": {
+        "summary": "Read the cached Wi-Fi scan; public only on the unconfigured setup interface, otherwise requires a session",
+        "security": [
+          {},
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "scanning, ready, error (ESP error code or 0), networks (up to 32 unique visible SSIDs, strongest first; each has ssid, rssi and secured). Hidden SSIDs are omitted."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "summary": "Start a nonblocking Wi-Fi scan; same access rules as GET, plus CSRF for configured browser sessions",
+        "security": [
+          {},
+          {
+            "sessionCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Csrf"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "maxProperties": 0
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Scan queued; poll GET until scanning is false"
+          },
+          "409": {
+            "description": "Maintenance or network task busy; retry"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    }
   },
   "components": {
-    "securitySchemes": {"sessionCookie": {"type": "apiKey", "in": "cookie", "name": "haier_session"}, "bearerAuth": {"type": "http", "scheme": "bearer"}},
-    "parameters": {"Csrf": {"name": "X-CSRF-Token", "in": "header", "required": false, "description": "Required for cookie-authenticated mutations. Obtain from login or /api/session. Not required with Authorization: Bearer.", "schema": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
-    "responses": {"Accepted": {"description": "Request accepted; inspect status for observed pump confirmation", "content": {"application/json": {"schema": {"type": "object", "properties": {"accepted": {"type": "boolean", "enum": [true]}, "confirmed": {"type": "boolean", "enum": [false]}}}}}}, "BadRequest": {"description": "Malformed, duplicate/extra fields, oversized JSON (>512 bytes), or unsupported values"}, "Unauthorized": {"description": "Invalid/expired session, invalid CSRF token or rejected mutation origin"}},
-    "schemas": {"Status": {"type": "object", "properties": {"observed": {"type": "object", "properties": {"mode": {"type": "string", "nullable": true, "enum": ["off", "heat", "cool", null]}, "preset": {"type": "string", "nullable": true, "enum": ["eco", "quiet", "turbo", null]}, "water_target_centiC": {"type": "integer", "nullable": true}, "inlet_centiC": {"type": "integer", "nullable": true}, "outlet_centiC": {"type": "integer", "nullable": true}}}, "data_fresh": {"type": "boolean"}, "writable": {"type": "boolean"}, "writes_enabled": {"type": "boolean"}, "online": {"type": "boolean"}, "phase": {"type": "integer", "description": "0 listening, 1 settling, 2 awaiting ACK, 3 restoring, 4 confirming"}, "result": {"type": "integer", "description": "0 none, 1 pending, 2 confirmed, 3 expired, 4 rejected, 5 uncertain, 6 mismatch, 7 bus lost, 8 deadline"}, "heap": {"type": "integer"}, "min_heap": {"type": "integer"}, "events": {"type": "array", "maxItems": 32, "items": {"type": "object"}}}}}
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "haier_session"
+      },
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "parameters": {
+      "Csrf": {
+        "name": "X-CSRF-Token",
+        "in": "header",
+        "required": false,
+        "description": "Required for cookie-authenticated mutations. Obtain from login or /api/session. Not required with Authorization: Bearer.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "responses": {
+      "Accepted": {
+        "description": "Request accepted; inspect status for observed pump confirmation",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "accepted": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ]
+                },
+                "confirmed": {
+                  "type": "boolean",
+                  "enum": [
+                    false
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "BadRequest": {
+        "description": "Malformed, duplicate/extra fields, oversized JSON (>512 bytes), or unsupported values"
+      },
+      "Unauthorized": {
+        "description": "Invalid/expired session, invalid CSRF token or rejected mutation origin"
+      }
+    },
+    "schemas": {
+      "Status": {
+        "type": "object",
+        "properties": {
+          "observed": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "off",
+                  "heat",
+                  "cool",
+                  null
+                ]
+              },
+              "preset": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "eco",
+                  "quiet",
+                  "turbo",
+                  null
+                ]
+              },
+              "water_target_centiC": {
+                "type": "integer",
+                "nullable": true
+              },
+              "inlet_centiC": {
+                "type": "integer",
+                "nullable": true
+              },
+              "outlet_centiC": {
+                "type": "integer",
+                "nullable": true
+              }
+            }
+          },
+          "data_fresh": {
+            "type": "boolean"
+          },
+          "writable": {
+            "type": "boolean"
+          },
+          "writes_enabled": {
+            "type": "boolean"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "phase": {
+            "type": "integer",
+            "description": "0 listening, 1 settling, 2 awaiting ACK, 3 restoring, 4 confirming"
+          },
+          "result": {
+            "type": "integer",
+            "description": "0 none, 1 pending, 2 confirmed, 3 expired, 4 rejected, 5 uncertain, 6 mismatch, 7 bus lost, 8 deadline"
+          },
+          "heap": {
+            "type": "integer"
+          },
+          "min_heap": {
+            "type": "integer"
+          },
+          "events": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
   }
 }

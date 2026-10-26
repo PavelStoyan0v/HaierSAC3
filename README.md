@@ -69,7 +69,7 @@ partition remains reserved for layout compatibility; setup Wi-Fi is now open.
 Gzip web assets are
 embedded in each firmware image; there is no filesystem or CDN.
 
-Build outputs are in `dist/haier-c3-1.0.2/`, with SHA256 checksums, flash offsets,
+Build outputs are in `dist/haier-c3-1.0.3/`, with SHA256 checksums, flash offsets,
 memory report, and a ZIP. `HaierSAC3.bin` is the OTA application;
 `HaierSAC3-usb.bin` is the merged initial USB image. Neither contains device secrets.
 
@@ -80,7 +80,7 @@ these offsets replace its bootloader, partition table and first application.
 With the C3 connected, choose the actual port (COM13 was observed here):
 
 ```sh
-python -m esptool --chip esp32c3 --port COM13 write_flash 0x0 dist/haier-c3-1.0.2/HaierSAC3-usb.bin
+python -m esptool --chip esp32c3 --port COM13 write_flash 0x0 dist/haier-c3-1.0.3/HaierSAC3-usb.bin
 ```
 
 There is no automatic erase, flash, or pump write in any build script. If migrating
@@ -115,3 +115,8 @@ Runtime heap telemetry and physical validation remain part of the handover check
 HTTP is intended for a trusted home LAN. Passwords and sessions are not encrypted
 on that LAN. Optional Tailscale encrypts the remote tunnel to the subnet router;
 its final hop to the ESP still uses local HTTP. Do not port-forward the web server.
+
+Version 1.0.3 uses Haier Super Aqua branding, scans visible Wi-Fi networks for
+selection, reserves manual SSID entry for hidden networks, and supports optional
+device passwords with no minimum length. Leave the setup password field empty
+for direct access, or change/remove it later in Settings. Existing logins are preserved.

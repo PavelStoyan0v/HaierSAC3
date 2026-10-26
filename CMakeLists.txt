@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 set(IDF_TARGET esp32c3)
-set(PROJECT_VER "1.0.2")
+set(PROJECT_VER "1.0.3")
 set(COMPONENTS main)
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 project(HaierSAC3)

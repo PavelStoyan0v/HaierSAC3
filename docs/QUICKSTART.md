@@ -5,12 +5,15 @@ internet are not needed. The setup Wi-Fi is open; no Wi-Fi password is required.
 
 1. Power the controller. Join the open `haier-c3-xxxxxx` Wi-Fi on its label.
    Your phone may say there is no internet: stay connected.
-2. Open **http://192.168.4.1**. Enter your home Wi-Fi name and password, then choose
-   a device password of 10–128 bytes. This password is separate from your Wi-Fi password.
+2. Open **http://192.168.4.1**. Select your home Wi-Fi from the scanned list and enter its password.
+   Check **Hidden network** only if your network is hidden, then enter its name.
+   The device password is optional: leave it empty for no login, or choose any
+   password with no minimum length.
 3. Save, reconnect your phone to home Wi-Fi, and open the label's
    **http://haier-c3-xxxxxx.local** address. If your network does not support `.local`,
    find the controller in the router's device list and open its IP address.
-4. Sign in with the device password. Check the water readings against the wired
+4. If you chose a device password, sign in. Otherwise the controls open directly.
+   Check the water readings against the wired
    remote. New installations start in monitoring mode.
 5. Have the installer verify the RS485 and relay arrangement. Then enable writes
    under **Settings & maintenance**. Enabling permission sends no pump command.
@@ -50,3 +53,7 @@ An interrupted upload leaves the currently running firmware selected.
 The web page and controls stay local. For access away from home, see
 [optional Tailscale setup](TAILSCALE.md); this needs another compatible device
 running at home. A router DHCP reservation keeps the ESP's IP consistent.
+
+To change or remove the device login later, open **Settings → Device password**.
+Save an empty field to remove login. Wi-Fi settings also provide a scanned network
+selector and a separate hidden-network option.

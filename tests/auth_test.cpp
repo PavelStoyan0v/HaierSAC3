@@ -4,6 +4,9 @@
 #include <string>
 using namespace security;
 int main() {
+    assert(password_valid("")); assert(password_valid("x"));
+    assert(password_valid(std::string(128,'a').c_str()));
+    assert(!password_valid(std::string(129,'a').c_str())); assert(!password_valid(nullptr));
     const std::string a(64,'a'),b(64,'b'),c(64,'c');
     assert(token_valid(a.c_str())); assert(!token_valid("")); assert(!token_valid(nullptr));
     assert(!token_valid(std::string(65,'a').c_str())); assert(!token_valid(std::string(64,'g').c_str()));

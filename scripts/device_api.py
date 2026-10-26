@@ -40,7 +40,9 @@ def main():
     wifi=commands.add_parser('wifi'); wifi.add_argument('ssid')
     firmware=commands.add_parser('firmware'); firmware.add_argument('file',type=Path)
     args=parser.parse_args(); client=Client(args.host)
-    password=args.password_file.read_text(encoding='utf-8').rstrip('\r\n') if args.password_file else getpass.getpass('Device password: ')
+    info=client.request('/api/info')
+    password=(args.password_file.read_text(encoding='utf-8').rstrip('\r\n') if args.password_file else
+              getpass.getpass('Device password: ') if info.get('password_required',True) else '')
     client.login(password)
     try:
         if args.command in ['status','trace']: result=client.request('/api/'+args.command)

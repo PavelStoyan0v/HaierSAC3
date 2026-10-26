@@ -24,7 +24,28 @@ First-setup POST `/api/setup` accepts `ssid`, `wifi_password`, and `password` on
 on the open setup interface while unconfigured. After that, Wi-Fi changes need
 normal authentication through `/api/settings/wifi`. Wi-Fi accepts 1–32 byte SSIDs,
 an empty password for open networks, 8–63 byte passphrases or a 64-digit hex PSK.
-Device passwords are 10–128 bytes. Field sizes refer to UTF-8 bytes.
+Device passwords are 0–128 bytes, with no minimum; empty disables login. Field sizes refer to UTF-8 bytes.
+
+## Network selection and optional login
+
+POST `/api/wifi/networks` starts a scan; poll GET on the same path until
+`scanning` is false. Results contain up to 32 unique visible networks, strongest
+first, with `ssid`, `rssi`, and `secured`. The unconfigured setup interface can
+scan without login; configured devices require a session and CSRF for browser POSTs.
+The UI presents these networks in a selector. Manual SSID entry is shown only
+when **Hidden network** is checked, both during setup and in Wi-Fi settings.
+
+An empty setup `password` explicitly disables the device login. Setup completion
+is stored separately from password presence; old password-protected devices
+remain compatible. `/api/info` reports `password_required`. On a configured
+password-free device, GET `/api/session` issues a session automatically; the UI
+opens directly and still uses same-origin cookies and CSRF for changes.
+
+POST `/api/settings/password` with `{"password":""}` removes login, or supply
+any nonempty password up to 128 bytes to enable it. There is no minimum length.
+This endpoint requires the current session, revokes sessions after changing the
+setting, and never sends a pump command. The CLI skips its password prompt when
+`password_required` is false.
 
 ## Commands and observations
 
@@ -81,7 +102,7 @@ python scripts/device_api.py --host 192.168.1.50 heat_setpoint 31.5
 python scripts/device_api.py --host 192.168.1.50 mode heat
 python scripts/device_api.py --host 192.168.1.50 preset quiet
 python scripts/device_api.py --host 192.168.1.50 trace --out trace.json
-python scripts/device_api.py --host 192.168.1.50 firmware dist/haier-c3-1.0.2/HaierSAC3.bin
+python scripts/device_api.py --host 192.168.1.50 firmware dist/haier-c3-1.0.3/HaierSAC3.bin
 ```
 
 For scripts, use `--password-file /private/device.key` with appropriate filesystem
