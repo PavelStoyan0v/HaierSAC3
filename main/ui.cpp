@@ -5,6 +5,7 @@
 #include "driver/gpio.h"
 #include "esp_console.h"
 #include "esp_timer.h"
+#include "esp_wifi.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 namespace {
@@ -13,11 +14,15 @@ int cli(int argc,char **argv) {
         const auto v=bus_view(); char ip[20]; network_address(ip,sizeof(ip));
         std::printf("host=%s.local ip=%s writes=%d online=%d fresh=%d phase=%u result=%u sent=%lu confirmed=%lu\n",
             network_hostname(),ip,v.enabled,v.online,v.snapshot.complete(esp_timer_get_time()/1000,10000),unsigned(v.phase),unsigned(v.diagnostics.result),
-            static_cast<unsigned long>(v.diagnostics.sent),static_cast<unsigned long>(v.diagnostics.confirmed)); return 0;
+            static_cast<unsigned long>(v.diagnostics.sent),static_cast<unsigned long>(v.diagnostics.confirmed));
+        wifi_config_t ap{};
+        if (esp_wifi_get_config(WIFI_IF_AP,&ap)==ESP_OK)
+            std::printf("setup_open=%d setup_auth=%s\n",network_setup_open(),ap.ap.authmode==WIFI_AUTH_OPEN?"open":"secured");
+        return 0;
     }
     if(!std::strcmp(argv[1],"label")) {
-        std::printf("SSID: %s\nWPA2 setup password: %s\nSetup: http://192.168.4.1\nHome: http://%s.local\n",
-            network_hostname(),network_setup_password(),network_hostname()); return 0;
+        std::printf("SSID: %s\nSetup Wi-Fi: open (no password)\nSetup: http://192.168.4.1\nHome: http://%s.local\n",
+            network_hostname(),network_hostname()); return 0;
     }
     if(firmware_busy()) { std::puts("Firmware maintenance in progress"); return 1; }
     if(!std::strcmp(argv[1],"setup")) { network_setup(); return 0; }

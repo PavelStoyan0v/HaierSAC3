@@ -28,9 +28,12 @@ data verified by esptool, and console startup checked with writes disabled and
 zero commands sent. Pump integration and the remaining physical acceptance
 checks are pending; consult the validation checklist before handover.
 
-Verified Windows build: **899,120-byte application**, with 1,132,496 bytes spare
-in each OTA slot. Static DRAM use is 115,154 bytes; actual free heap and stack
-headroom are exposed by the device API and must be checked on the assembly.
+The verified 1.0.0 Windows build used 899,120 bytes, with over 1 MiB spare in
+each OTA slot. Each release includes its current size report and manifest; actual
+free heap and stack headroom are exposed by the API and must be checked on the assembly.
+
+Version 1.0.1 makes setup Wi-Fi open while retaining device-login authentication
+for normal controls and Wi-Fi changes after initial setup.
 
 ## Build
 
@@ -59,11 +62,12 @@ Use `idf.py menuconfig` in the configured SDK environment for hardware settings.
 
 The application budget is 1,677,721 bytes (1.6 MiB), enforced during packaging.
 Two 1,984 KiB OTA slots occupy `0x20000..0x210000` and `0x210000..0x400000`.
-Wi-Fi, password hash, and write permission occupy NVS; a separate identity NVS
-preserves the printed setup password across factory reset. Gzip web assets are
+Wi-Fi, password hash, and write permission occupy NVS. The former setup-identity
+partition remains reserved for layout compatibility; setup Wi-Fi is now open.
+Gzip web assets are
 embedded in each firmware image; there is no filesystem or CDN.
 
-Build outputs are in `dist/haier-c3-1.0.0/`, with SHA256 checksums, flash offsets,
+Build outputs are in `dist/haier-c3-1.0.1/`, with SHA256 checksums, flash offsets,
 memory report, and a ZIP. `HaierSAC3.bin` is the OTA application;
 `HaierSAC3-usb.bin` is the merged initial USB image. Neither contains device secrets.
 
@@ -74,19 +78,20 @@ these offsets replace its bootloader, partition table and first application.
 With the C3 connected, choose the actual port (COM13 was observed here):
 
 ```sh
-python -m esptool --chip esp32c3 --port COM13 write_flash 0x0 dist/haier-c3-1.0.0/HaierSAC3-usb.bin
+python -m esptool --chip esp32c3 --port COM13 write_flash 0x0 dist/haier-c3-1.0.1/HaierSAC3-usb.bin
 ```
 
 There is no automatic erase, flash, or pump write in any build script. If migrating
 from unrelated firmware, deliberately erase old NVS/OTA data after backing up, or
-use a full erase for a fresh device; this also changes any previous handover label.
+use a full erase for a fresh device.
 Open the USB console at 115200 baud and run `haier label` to print the per-device
-setup network, WPA2 password, setup URL, and home-network hostname. Supply these
-on a private handover label. New devices start with writes disabled.
+setup network, setup URL, and home-network hostname. No setup Wi-Fi password is
+required. The normal device-login password is still chosen during setup. New
+devices start with writes disabled.
 
 The merged USB image is for **initial installation only**: its padded data regions
-overwrite saved Wi-Fi, login, OTA metadata and setup identity, so it produces a
-new handover label. Use browser OTA for routine updates to preserve configuration.
+overwrite saved Wi-Fi, login, OTA metadata and the reserved setup-identity data.
+Use browser OTA for routine updates to preserve configuration.
 
 Console: `haier status`, `registers`, `label`, `setup`, `reset`, and
 `writes enable|disable`. All are prefixed by `haier`. USB access is trusted physical

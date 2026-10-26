@@ -37,7 +37,6 @@ void network_reset();
 bool network_apply(const char *ssid, const char *password);
 bool network_setup_open();
 const char *network_hostname();
-const char *network_setup_password();
 void network_address(char *out, size_t size);
 bool device_configured();
 void server_start();

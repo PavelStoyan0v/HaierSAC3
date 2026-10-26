@@ -6,7 +6,6 @@
 #include "esp_log.h"
 #include "esp_mac.h"
 #include "esp_netif.h"
-#include "esp_random.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
@@ -17,7 +16,7 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 namespace {
-char hostname[32], setup_password[25];
+char hostname[32];
 esp_netif_t *station, *access_point;
 std::atomic<bool> connected{false}, ap_open{false};
 std::atomic<uint32_t> connection_generation{0};
@@ -35,9 +34,8 @@ void wifi_event(void *, esp_event_base_t base, int32_t id, void *) {
 void open_setup() {
     wifi_config_t ap{};
     std::snprintf(reinterpret_cast<char *>(ap.ap.ssid), sizeof(ap.ap.ssid), "%s",hostname);
-    std::strcpy(reinterpret_cast<char *>(ap.ap.password),setup_password);
     ap.ap.ssid_len=std::strlen(hostname); ap.ap.channel=1;
-    ap.ap.max_connection=4; ap.ap.authmode=WIFI_AUTH_WPA2_PSK;
+    ap.ap.max_connection=4; ap.ap.authmode=WIFI_AUTH_OPEN;
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP,&ap));
     ap_open=true;
@@ -107,14 +105,7 @@ void worker(void *) {
 void network_start() {
     uint8_t mac[6]; ESP_ERROR_CHECK(esp_read_mac(mac,ESP_MAC_WIFI_STA));
     std::snprintf(hostname,sizeof(hostname),"haier-c3-%02x%02x%02x",mac[3],mac[4],mac[5]);
-    nvs_handle_t h; ESP_ERROR_CHECK(nvs_open_from_partition("identity","device",NVS_READWRITE,&h));
-    size_t size=sizeof(setup_password);
-    if (nvs_get_str(h,"setup_password",setup_password,&size)!=ESP_OK) {
-        uint8_t bytes[12]; esp_fill_random(bytes,sizeof(bytes));
-        for (size_t i=0;i<sizeof(bytes);++i) std::snprintf(setup_password+2*i,3,"%02x",bytes[i]);
-        ESP_ERROR_CHECK(nvs_set_str(h,"setup_password",setup_password)); ESP_ERROR_CHECK(nvs_commit(h));
-    }
-    nvs_close(h);
+    nvs_handle_t h;
     if (nvs_open("auth",NVS_READONLY,&h)==ESP_OK) {
         size_t hash_size=32; uint8_t hash[32]; configured=nvs_get_blob(h,"hash",hash,&hash_size)==ESP_OK && hash_size==32;
         nvs_close(h);
@@ -135,7 +126,7 @@ void network_start() {
     ESP_ERROR_CHECK(mdns_service_add(nullptr,"_http","_tcp",80,nullptr,0));
     requests=xQueueCreate(3,sizeof(Request)); ESP_ERROR_CHECK(requests?ESP_OK:ESP_ERR_NO_MEM);
     ESP_ERROR_CHECK(xTaskCreate(worker,"network",4096,nullptr,4,nullptr)==pdPASS?ESP_OK:ESP_ERR_NO_MEM);
-    std::printf("HANDOVER LABEL\nSetup SSID: %s\nSetup WPA2 password: %s\nSetup URL: http://192.168.4.1\nLAN: http://%s.local\n",hostname,setup_password,hostname);
+    std::printf("HANDOVER LABEL\nSetup SSID: %s\nSetup Wi-Fi: open (no password)\nSetup URL: http://192.168.4.1\nLAN: http://%s.local\n",hostname,hostname);
 }
 void network_setup() { const Request r{Setup}; xQueueSend(requests,&r,0); }
 void network_reset() { const Request r{Reset}; xQueueSend(requests,&r,0); }
@@ -150,7 +141,6 @@ bool network_apply(const char *ssid,const char *password) {
 }
 bool network_setup_open() { return ap_open; }
 const char *network_hostname() { return hostname; }
-const char *network_setup_password() { return setup_password; }
 bool device_configured() {
     // Password is created by the HTTP task; refresh without sharing hash buffers.
     nvs_handle_t h; size_t n=0;

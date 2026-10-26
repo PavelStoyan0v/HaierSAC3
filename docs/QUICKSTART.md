@@ -1,10 +1,10 @@
 # Your Haier water controller
 
 You need a phone or computer and a **2.4 GHz Wi-Fi network**. Home Assistant and
-internet are not needed. Keep the supplied setup-network password private.
+internet are not needed. The setup Wi-Fi is open; no Wi-Fi password is required.
 
-1. Power the controller. Join the `haier-c3-xxxxxx` Wi-Fi on its label using the
-   printed WPA2 password. Your phone may say there is no internet: stay connected.
+1. Power the controller. Join the open `haier-c3-xxxxxx` Wi-Fi on its label.
+   Your phone may say there is no internet: stay connected.
 2. Open **http://192.168.4.1**. Enter your home Wi-Fi name and password, then choose
    a device password of 10–128 bytes. This password is separate from your Wi-Fi password.
 3. Save, reconnect your phone to home Wi-Fi, and open the label's
@@ -32,7 +32,7 @@ only in RAM, and reboot does not replay commands.
   successful connection or ten minutes. Press again if it expires.
 - **Forgotten device password:** hold the button for **at least ten seconds and
   release**. Wi-Fi, device password and write permission reset. The printed setup
-  password remains valid. Repeat initial setup; pump writes are disabled.
+  network name remains the same. Repeat initial setup; pump writes are disabled.
 - **Power/network loss:** the original wired remote remains responsible for
   operation. No stored control request is replayed when the ESP reconnects.
 - **Unavailable readings:** check the remote, wiring and controller power.
