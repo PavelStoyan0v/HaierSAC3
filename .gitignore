@@ -12,3 +12,4 @@ __pycache__/
 *.pem
 *.log
 private/
+node_modules/

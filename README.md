@@ -112,6 +112,15 @@ terminal (the runner selects `cl`), or set `CXX` to a GCC/Clang command.
 CI builds the pinned C3 SDK, reports flash/static RAM and enforces the image budget.
 Runtime heap telemetry and physical validation remain part of the handover checks.
 
+The full browser regression also runs in CI, including incorrect credentials,
+retry, DHCP confirmation, status loss and reload during setup. Locally:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run test:browser
+```
+
 HTTP is intended for a trusted home LAN. Passwords and sessions are not encrypted
 on that LAN. Optional Tailscale encrypts the remote tunnel to the subnet router;
 its final hop to the ESP still uses local HTTP. Do not port-forward the web server.
