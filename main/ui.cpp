@@ -10,28 +10,39 @@
 #include "esp_wifi.h"
 #include "esp_netif.h"
 #include "lwip/sockets.h"
+#include "mbedtls/base64.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 namespace {
-int setup_check(const char *path="/api/info") {
+int setup_check(const char *path="/api/info",const char *body=nullptr) {
     esp_netif_ip_info_t info{};
     auto *ap=esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
     if(!ap || !network_setup_open() || esp_netif_get_ip_info(ap,&info)!=ESP_OK) {
-        std::puts("Setup AP is closed; run haier setup first"); return 1;
+        auto *sta=esp_netif_get_handle_from_ifkey("WIFI_STA_DEF");
+        if(!sta || esp_netif_get_ip_info(sta,&info)!=ESP_OK || !info.ip.addr) {
+            std::puts("No HTTP interface available"); return 1;
+        }
     }
     int fd=socket(AF_INET,SOCK_STREAM,0); if(fd<0) return 1;
     timeval timeout{3,0}; setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));
     setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));
     sockaddr_in target{}; target.sin_family=AF_INET; target.sin_port=htons(80); target.sin_addr.s_addr=info.ip.addr;
     if(connect(fd,reinterpret_cast<sockaddr *>(&target),sizeof(target))!=0) { close(fd); return 1; }
-    char request[256];
-    const int length=std::snprintf(request,sizeof(request),"GET %s HTTP/1.1\r\nHost: 192.168.4.1\r\nConnection: close\r\n\r\n",path);
+    char request[800];
+    const int length=std::snprintf(request,sizeof(request),"%s %s HTTP/1.1\r\nHost: " IPSTR "\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: %u\r\n\r\n%s",
+        body?"POST":"GET",path,IP2STR(&info.ip),unsigned(body?std::strlen(body):0),body?body:"");
+    if(length<0 || length>=int(sizeof(request))) { close(fd); return 1; }
     send(fd,request,length,0);
     char buffer[512]; int n;
     while((n=recv(fd,buffer,sizeof(buffer)-1,0))>0) { buffer[n]=0; std::printf("%s",buffer); }
     std::puts(""); close(fd); return 0;
 }
 int cli(int argc,char **argv) {
+    if(argc==3 && !std::strcmp(argv[1],"setup-request")) {
+        unsigned char body[513]; size_t length=0;
+        if(mbedtls_base64_decode(body,sizeof(body)-1,&length,reinterpret_cast<const unsigned char *>(argv[2]),std::strlen(argv[2]))!=0) return 1;
+        body[length]=0; return setup_check("/api/setup",reinterpret_cast<const char *>(body));
+    }
     if(argc==2 && !std::strcmp(argv[1],"wifi-check")) return setup_check("/api/wifi/networks");
     if(argc==2 && !std::strcmp(argv[1],"wifi-scan")) {
         if(!network_scan_start()) { std::puts("Scan unavailable"); return 1; }
@@ -54,6 +65,8 @@ int cli(int argc,char **argv) {
         wifi_config_t ap{};
         if (esp_wifi_get_config(WIFI_IF_AP,&ap)==ESP_OK)
             std::printf("setup_open=%d setup_auth=%s\n",network_setup_open(),ap.ap.authmode==WIFI_AUTH_OPEN?"open":"secured");
+        const auto network=network_progress();
+        std::printf("network_attempt=%lu state=%s error=%s disconnect_reason=%d\n",static_cast<unsigned long>(network.attempt),wifi_flow::phase_name(network.phase),wifi_flow::error_name(network.error),network.disconnect_reason);
         return 0;
     }
     if(!std::strcmp(argv[1],"label")) {
@@ -102,6 +115,7 @@ void ui_start() { ESP_ERROR_CHECK(xTaskCreate(worker,"button",2048,nullptr,2,nul
 void console_start() {
     esp_console_repl_t *repl=nullptr;
     esp_console_repl_config_t config=ESP_CONSOLE_REPL_CONFIG_DEFAULT(); config.prompt="haier-c3>";
+    config.max_cmdline_length=1024;
     esp_console_dev_usb_serial_jtag_config_t usb=ESP_CONSOLE_DEV_USB_SERIAL_JTAG_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_console_new_repl_usb_serial_jtag(&usb,&config,&repl));
     esp_console_cmd_t cmd{}; cmd.command="haier"; cmd.help="status, registers, label, setup, setup-check, reset, writes enable|disable"; cmd.func=cli;

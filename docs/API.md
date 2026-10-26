@@ -19,12 +19,35 @@ CLI/API clients instead send `Authorization: Bearer <token>`; they do not need a
 CSRF header. Cross-site browser mutations are rejected. POST `/api/logout`
 revokes the current session. Factory reset removes the device password.
 
-Public GET `/api/info` exposes only identity, version and setup availability.
+Public GET `/api/info` exposes identity, version, setup availability and the
+current Wi-Fi attempt result (no Wi-Fi passwords).
 First-setup POST `/api/setup` accepts `ssid`, `wifi_password`, and `password` only
 on the open setup interface while unconfigured. After that, Wi-Fi changes need
 normal authentication through `/api/settings/wifi`. Wi-Fi accepts 1–32 byte SSIDs,
 an empty password for open networks, 8–63 byte passphrases or a 64-digit hex PSK.
 Device passwords are 0–128 bytes, with no minimum; empty disables login. Field sizes refer to UTF-8 bytes.
+
+### Connection confirmation
+
+`POST /api/setup` and `POST /api/settings/wifi` return **202** with
+`{"accepted":true,"connected":false,"attempt":N}`. This only starts an attempt.
+Poll `/api/info` and match `network.attempt` to N. The `network` object contains
+`state` (`idle`, `connecting`, `connected`, `failed`), `error`, `connected`, `ip`,
+`setup_open`, and `disconnect_reason`. A successful attempt requires matching
+SSID authentication, DHCP/IPv4, and successful storage. Association alone, queue
+acceptance, or a missing HTTP response never confirms success.
+
+Initial Wi-Fi credentials and the optional device password stay in RAM until
+connection is verified. Failure leaves initial setup unconfigured and its AP open
+for retry. Existing Wi-Fi settings are retained and restored if a replacement
+connection fails. Attempts fail explicitly for authentication failure, missing
+network, storage failure, busy state, or a 30-second connection timeout.
+
+The setup page polls the attempt, preserves fields on failure, and resumes its
+status after a reload. It never redirects automatically. Hostname and numeric IP
+links appear only after confirmed success. The AP closes ten seconds later,
+allowing the browser to receive the confirmed IP; mDNS is announced on the station
+interface. If status cannot be verified, the page says so and offers retry.
 
 ## Network selection and optional login
 

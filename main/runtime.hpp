@@ -1,5 +1,6 @@
 #pragma once
 #include "haier/core.hpp"
+#include "wifi_attempt.hpp"
 struct View {
     haier::Snapshot snapshot;
     haier::Diagnostics diagnostics;
@@ -35,6 +36,16 @@ void network_start();
 void network_setup();
 void network_reset();
 bool network_apply(const char *ssid, const char *password);
+bool network_begin_setup(const char *ssid,const char *wifi_password,const char *device_password);
+struct NetworkProgress {
+    uint32_t attempt=0;
+    wifi_flow::Phase phase=wifi_flow::Phase::Idle;
+    wifi_flow::Error error=wifi_flow::Error::None;
+    bool connected=false,setup_open=false;
+    int disconnect_reason=0;
+    char ip[20]{};
+};
+NetworkProgress network_progress();
 bool network_setup_open();
 const char *network_hostname();
 void network_address(char *out, size_t size);

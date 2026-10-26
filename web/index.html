@@ -8,10 +8,10 @@
 <header><h1>Haier Super Aqua</h1><span id="connection" class="pill" hidden></span></header>
 <main>
 <div id="message" role="status" aria-live="polite" hidden></div>
-<section id="setup" class="card narrow" hidden><h2>Wi-Fi setup</h2><form id="setup-form"><label for="setup-network">Network</label><div class="row"><select id="setup-network" required disabled><option value="">Select network</option></select><button id="setup-refresh" type="button" class="secondary">Refresh</button></div><small id="setup-scan-status" class="scan-status" role="status"></small>
+<section id="setup" class="card narrow" hidden><h2>Wi-Fi setup</h2><form id="setup-form"><label for="setup-network">Network</label><div id="setup-network-row" class="row"><select id="setup-network" required disabled><option value="">Select network</option></select><button id="setup-refresh" type="button" class="secondary">Refresh</button></div><small id="setup-scan-status" class="scan-status" role="status"></small>
 <label class="checkbox"><input id="setup-hidden" type="checkbox">Hidden network</label><div id="setup-hidden-row" hidden><label for="setup-ssid">Network name</label><input id="setup-ssid" maxlength="32" disabled></div>
-<div id="setup-wifi-row" hidden><label for="setup-wifi">Wi-Fi password</label><input id="setup-wifi" type="password" maxlength="64" autocomplete="off"></div><hr><label for="setup-password">Device password <span class="muted">(optional)</span></label><input id="setup-password" type="password" maxlength="128" autocomplete="new-password"><small>Leave empty for no login.</small><div class="actions"><button>Connect</button></div></form></section>
-<section id="unconfigured" class="card narrow" hidden><h2>Wi-Fi setup</h2><p>Join <strong id="setup-name"></strong>, then open <a href="http://192.168.4.1">192.168.4.1</a>.</p></section><section id="connecting" class="card narrow" hidden><h2>Connecting…</h2><p>Join your Wi-Fi, then open <a id="home-address"></a>.</p><small>If connection fails, reconnect to the setup network and reload this page.</small></section>
+<div id="setup-wifi-row" hidden><label for="setup-wifi">Wi-Fi password</label><input id="setup-wifi" type="password" maxlength="64" autocomplete="off"><label class="checkbox"><input id="setup-show-wifi" type="checkbox">Show password</label></div><hr><label for="setup-password">Device password <span class="muted">(optional)</span></label><input id="setup-password" type="password" maxlength="128" autocomplete="new-password"><small>Leave empty for no login.</small><div class="actions"><button>Connect</button></div></form></section>
+<section id="unconfigured" class="card narrow" hidden><h2>Wi-Fi setup</h2><p>Join <strong id="setup-name"></strong>, then open <a href="http://192.168.4.1">192.168.4.1</a>.</p></section><section id="connecting" class="card narrow" hidden><h2 id="connecting-title">Connecting…</h2><p id="connecting-status"></p><div id="connection-links" hidden><p><a id="home-address"></a><br><a id="home-ip"></a></p></div><button id="connection-retry" type="button" hidden>Try again</button></section>
 <section id="login" class="card narrow" hidden><h2>Sign in</h2><form id="login-form"><label for="password">Device password</label><input id="password" type="password" autocomplete="current-password"><div class="actions"><button>Sign in</button></div></form></section>
 <div id="dashboard" hidden>
 <section class="card"><div class="row"><div><div class="muted">Mode</div><h1 id="mode">Unavailable</h1></div><span id="freshness" class="pill bad">Waiting for pump data</span></div><div class="grid"><div><div class="muted">Inlet</div><div class="metric"><span id="inlet">—</span><span class="unit">°C</span></div></div><div><div class="muted">Outlet</div><div class="metric"><span id="outlet">—</span><span class="unit">°C</span></div></div></div><small>Target: <strong id="target">—</strong> · Preset: <strong id="preset">—</strong></small></section>
@@ -21,9 +21,9 @@
 <form id="preset-form" class="row"><div><label for="preset-input">Preset</label><select id="preset-input"><option value="eco">Eco</option><option value="quiet">Quiet</option><option value="turbo">Turbo</option></select></div><button class="control">Apply preset</button></form>
 <hr><small id="transaction">No command result yet.</small></section>
 <section class="card"><details id="settings"><summary>Settings</summary><div class="content"><h2>Control permission</h2><p class="muted">Verify RS485 and relay wiring before enabling controls.</p><button id="writes" class="secondary">Enable controls</button><hr>
-<form id="wifi-form"><h2>Wi-Fi</h2><label for="wifi-network">Network</label><div class="row"><select id="wifi-network" required disabled><option value="">Select network</option></select><button id="wifi-refresh" type="button" class="secondary">Refresh</button></div><small id="wifi-scan-status" class="scan-status" role="status"></small>
+<form id="wifi-form"><h2>Wi-Fi</h2><label for="wifi-network">Network</label><div id="wifi-network-row" class="row"><select id="wifi-network" required disabled><option value="">Select network</option></select><button id="wifi-refresh" type="button" class="secondary">Refresh</button></div><small id="wifi-scan-status" class="scan-status" role="status"></small>
 <label class="checkbox"><input id="wifi-hidden" type="checkbox">Hidden network</label><div id="wifi-hidden-row" hidden><label for="wifi-ssid">Network name</label><input id="wifi-ssid" maxlength="32" disabled></div>
-<div id="wifi-password-row" hidden><label for="wifi-password">Wi-Fi password</label><input id="wifi-password" type="password" maxlength="64" autocomplete="off"></div><div class="actions"><button class="secondary">Connect</button></div></form><hr><form id="device-password-form"><h2>Device password</h2><label for="new-password">New password <span class="muted">(optional)</span></label><input id="new-password" type="password" maxlength="128" autocomplete="new-password"><small>Leave empty to remove the login.</small><div class="actions"><button class="secondary">Save password</button></div></form><hr>
+<div id="wifi-password-row" hidden><label for="wifi-password">Wi-Fi password</label><input id="wifi-password" type="password" maxlength="64" autocomplete="off"><label class="checkbox"><input id="wifi-show-password" type="checkbox">Show password</label></div><div class="actions"><button class="secondary">Connect</button></div></form><hr><form id="device-password-form"><h2>Device password</h2><label for="new-password">New password <span class="muted">(optional)</span></label><input id="new-password" type="password" maxlength="128" autocomplete="new-password"><small>Leave empty to remove the login.</small><div class="actions"><button class="secondary">Save password</button></div></form><hr>
 <form id="firmware-form"><h2>Firmware update</h2><label for="firmware-file">Firmware .bin</label><input id="firmware-file" type="file" accept=".bin" required><div class="actions"><button class="secondary">Upload firmware</button></div></form><hr>
 <div class="actions"><button id="diagnostics" class="secondary">Download diagnostics</button><button id="logout" class="secondary">Sign out</button></div><small id="version"></small></div></details></section>
 </div>
@@ -39,6 +39,9 @@ function screen(id){for(const name of ['setup','unconfigured','connecting','logi
 async function request(path,body,raw=false,refreshed=false){
  const options={method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:{}};
  if(body!==undefined){options.headers['X-CSRF-Token']=csrf;options.headers['Content-Type']=raw?'application/octet-stream':'application/json';options.body=raw?body:JSON.stringify(body);}
+ const controller=new AbortController();options.signal=controller.signal;
+ const timeout=setTimeout(()=>controller.abort(),raw?180000:5000);
+ try{
  const response=await fetch(path,options);const result=await response.json();
  if(!response.ok){
   if(response.status===401&&authenticated){
@@ -48,13 +51,14 @@ async function request(path,body,raw=false,refreshed=false){
   throw Error(result.error||'Request failed');
  }
  return result;
+ }finally{clearTimeout(timeout);}
 }
 async function action(fn){if(busy)return;busy=true;controls(false);try{await fn();}catch(e){message(e.message);}finally{busy=false;controls(!!state?.writable);}}
 function wifiPasswordId(prefix){return prefix==='setup'?'setup-wifi':'wifi-password';}
 function networkSelection(prefix){return $(prefix+'-hidden').checked?$(prefix+'-ssid').value:$(prefix+'-network').value;}
 function updateNetworkFields(prefix){
  const hidden=$(prefix+'-hidden').checked,input=$(prefix+'-ssid'),select=$(prefix+'-network');
- $(prefix+'-hidden-row').hidden=!hidden;input.disabled=!hidden;input.required=hidden;select.required=!hidden;
+ $(prefix+'-hidden-row').hidden=!hidden;$(prefix+'-network-row').hidden=hidden;input.disabled=!hidden;input.required=hidden;select.required=!hidden;
  const network=scanState[prefix].find(n=>n.ssid===select.value),secured=!!network?.secured;
  const password=$(wifiPasswordId(prefix));$(wifiPasswordId(prefix)+'-row').hidden=!(hidden||secured);
  password.required=!hidden&&secured;
@@ -99,10 +103,56 @@ async function poll(){if(!authenticated||document.hidden||polling||busy)return;p
 async function command(control,value){await request('/api/command',{control,value});message('Command queued — waiting for confirmation.');}
 for(const [id,control,input,numeric] of [['mode-form','mode','mode-input',false],['heat-form','heat_setpoint','heat-input',true],['cool-form','cool_setpoint','cool-input',true],['preset-form','preset','preset-input',false]])$(id).onsubmit=e=>{e.preventDefault();action(()=>command(control,numeric?Number($(input).value):$(input).value));};
 $('login-form').onsubmit=e=>{e.preventDefault();action(async()=>{const result=await request('/api/login',{password:$('password').value});$('password').value='';csrf=result.csrf;authenticated=true;message('');screen('dashboard');update(await request('/api/status'));});};
-function showConnecting(){screen('connecting');const link=$('home-address');link.href='http://'+hostname+'.local';link.textContent=hostname+'.local';}
-$('setup-form').onsubmit=e=>{e.preventDefault();action(async()=>{const ssid=networkSelection('setup');if(!ssid)throw Error('Select a network.');await request('/api/setup',{ssid,wifi_password:$('setup-wifi').value,password:$('setup-password').value});$('setup-password').value=$('setup-wifi').value='';message('');showConnecting();});};
+let connectionRun=0,retryForm='setup';
+const connectionErrors={authentication_failed:'Authentication failed. Check the Wi-Fi password.',network_not_found:'Network not found. Check the network name or try scanning again.',connection_timeout:'The connection timed out before an IP address was obtained.',storage_failed:'The connection settings could not be saved.',busy:'The device is busy. Try again.'};
+async function showConnecting(attempt,form){
+ const run=++connectionRun;retryForm=form;screen('connecting');message('');
+ $('connecting-title').textContent='Connecting…';$('connecting-status').textContent='Waiting for Wi-Fi authentication and an IP address.';
+ $('connection-links').hidden=true;$('connection-retry').hidden=true;
+ $('home-address').removeAttribute('href');$('home-address').textContent='';
+ $('home-ip').removeAttribute('href');$('home-ip').textContent='';
+ const started=Date.now();
+ while(run===connectionRun&&Date.now()-started<45000){
+  try{
+   const info=await request('/api/info'),network=info.network;
+   if(network&&network.attempt===attempt){
+    if(network.state==='failed'){
+     $('connecting-title').textContent='Could not connect';$('connecting-status').textContent=connectionErrors[network.error]||'Wi-Fi connection failed.';$('connection-retry').hidden=false;return;
+    }
+    if(network.state==='connected'&&network.connected&&network.ip&&network.ip!=='0.0.0.0'){
+     $('connecting-title').textContent='Connected';$('connecting-status').textContent='Connection verified. Join your Wi-Fi, then open either address below. The setup hotspot will close shortly.';
+     $('home-address').href='http://'+hostname+'.local';$('home-address').textContent=hostname+'.local';
+     $('home-ip').href='http://'+network.ip;$('home-ip').textContent=network.ip;$('connection-links').hidden=false;
+     $('setup-password').value=$('setup-wifi').value=$('wifi-password').value='';return;
+    }
+   }
+  }catch{}
+  await delay(800);
+ }
+ if(run===connectionRun){$('connecting-title').textContent='Connection not verified';$('connecting-status').textContent='No successful connection was confirmed. Rejoin the setup Wi-Fi and try again.';$('connection-retry').hidden=false;}
+}
+$('connection-retry').onclick=()=>action(async()=>{
+ ++connectionRun;message('');
+ const info=await request('/api/info');
+ if(retryForm==='setup'&&!info.configured){screen('setup');if(!scanState.setup.length)await scanNetworks('setup');return;}
+ await init();
+ if(authenticated){$('settings').open=true;$('wifi-form').scrollIntoView({behavior:'smooth'});}
+});
+$('setup-form').onsubmit=e=>{e.preventDefault();action(async()=>{
+ const ssid=networkSelection('setup');if(!ssid)throw Error('Select a network.');
+ const result=await request('/api/setup',{ssid,wifi_password:$('setup-wifi').value,password:$('setup-password').value});
+ if(!Number.isInteger(result.attempt)||result.connected!==false)throw Error('The device did not start a connection attempt.');
+ showConnecting(result.attempt,'setup');
+});};
+$('wifi-form').onsubmit=e=>{e.preventDefault();action(async()=>{
+ const ssid=networkSelection('wifi');if(!ssid)throw Error('Select a network.');
+ const result=await request('/api/settings/wifi',{ssid,wifi_password:$('wifi-password').value});
+ if(!Number.isInteger(result.attempt)||result.connected!==false)throw Error('The device did not start a connection attempt.');
+ showConnecting(result.attempt,'wifi');
+});};
+for(const [toggle,input] of [['setup-show-wifi','setup-wifi'],['wifi-show-password','wifi-password']])$(toggle).onchange=()=>{$(input).type=$(toggle).checked?'text':'password';};
+
 $('writes').onclick=()=>action(async()=>{const enabled=!state?.writes_enabled;if(enabled&&!confirm('Enable pump controls?'))return;await request('/api/settings/writes',{enabled});message(enabled?'Controls enabled.':'Controls disabled.');});
-$('wifi-form').onsubmit=e=>{e.preventDefault();action(async()=>{const ssid=networkSelection('wifi');if(!ssid)throw Error('Select a network.');await request('/api/settings/wifi',{ssid,wifi_password:$('wifi-password').value});$('wifi-password').value='';showConnecting();});};
 $('device-password-form').onsubmit=e=>{e.preventDefault();action(async()=>{await request('/api/settings/password',{password:$('new-password').value});$('new-password').value='';authenticated=false;csrf='';message('Password saved.');await init();});};
 $('firmware-form').onsubmit=e=>{e.preventDefault();action(async()=>{const file=$('firmware-file').files[0];if(!file||file.size>1677721)throw Error('Choose a valid HaierSAC3.bin file.');message('Uploading…');await request('/api/firmware',file,true);authenticated=false;controls(false);message('Update accepted. Wait one minute, then reload.');});};
 $('diagnostics').onclick=()=>action(async()=>{const trace=await request('/api/trace');const url=URL.createObjectURL(new Blob([JSON.stringify(trace,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='haier-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
@@ -111,6 +161,9 @@ async function init(){
  try{
   const info=await request('/api/info');hostname=info.hostname;passwordRequired=info.password_required!==false;
   $('setup-name').textContent=hostname;$('logout').hidden=!passwordRequired;
+  if(info.on_setup_network&&info.network?.attempt&&['connecting','connected'].includes(info.network.state)){
+   showConnecting(info.network.attempt,info.configured?'wifi':'setup');return;
+  }
   if(!info.configured){screen(info.setup_allowed?'setup':'unconfigured');if(info.setup_allowed)await scanNetworks('setup');return;}
   try{csrf=(await request('/api/session')).csrf;authenticated=true;screen('dashboard');update(await request('/api/status'));}catch{authenticated=false;screen('login');}
  }catch(e){message(e.message);$('connection').textContent='Disconnected';}

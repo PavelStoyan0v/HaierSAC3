@@ -7,7 +7,7 @@ function node(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)
 const control=[node('control1'),node('control2')];
 const calls=[];let fail=false;
 const snapshot={observed:{mode:'heat',inlet_centiC:2850,outlet_centiC:3100,water_target_centiC:3150,preset:'eco'},data_fresh:true,writable:true,writes_enabled:true,phase:0,result:2,confirmed:1,failed:0};
-const context=vm.createContext({console,document:{hidden:false,getElementById:node,createElement:()=>element(),querySelectorAll:()=>control,addEventListener:()=>{},activeElement:null},confirm:()=>true,setInterval:()=>{},setTimeout:()=>{},Blob,URL,
+const context=vm.createContext({console,AbortController,clearTimeout:()=>{},document:{hidden:false,getElementById:node,createElement:()=>element(),querySelectorAll:()=>control,addEventListener:()=>{},activeElement:null},confirm:()=>true,setInterval:()=>{},setTimeout:()=>{},Blob,URL,
  fetch:async(path,options)=>{calls.push({path,options});if(fail)throw Error('Connection lost');return {ok:true,status:200,json:async()=>path==='/api/info'?{configured:true,hostname:'haier-test',version:'1.0.0'}:path==='/api/session'?{csrf:'test'}:snapshot};}});
 vm.runInContext(source,context);
 async function tick(){await new Promise(resolve=>setImmediate(resolve));}
@@ -31,7 +31,8 @@ async function tick(){await new Promise(resolve=>setImmediate(resolve));}
  assert.equal(node('setup').hidden,false);assert.equal(node('unconfigured').hidden,true);
  assert.equal(node('setup-network').children[1].textContent,'Home');assert.equal(node('setup-ssid').disabled,true);
  node('setup-network').value='Home';vm.runInContext("updateNetworkFields('setup')",context);assert.equal(node('setup-wifi').required,true);
- node('setup-hidden').checked=true;vm.runInContext("updateNetworkFields('setup')",context);assert.equal(node('setup-ssid').disabled,false);assert.equal(node('setup-ssid').required,true);
+ node('setup-hidden').checked=true;vm.runInContext("updateNetworkFields('setup')",context);assert.equal(node('setup-ssid').disabled,false);assert.equal(node('setup-ssid').required,true);assert.equal(node('setup-network-row').hidden,true);
+ node('setup-hidden').checked=false;vm.runInContext("updateNetworkFields('setup')",context);assert.equal(node('setup-network-row').hidden,false);
  context.fetch=async path=>({ok:true,status:200,json:async()=>path==='/api/info'?{configured:true,password_required:false,hostname:'haier-test'}:path==='/api/session'?{csrf:'password-free'}:snapshot});
  await vm.runInContext('init()',context);assert.equal(node('dashboard').hidden,false);assert.equal(node('logout').hidden,true);
  console.log('Embedded UI: stale/disconnected readings, gating, background polling, CSRF and no command retries passed');

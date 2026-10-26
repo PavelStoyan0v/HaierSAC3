@@ -166,7 +166,23 @@ esp_err_t info(httpd_req_t *r) {
     cJSON_AddBoolToObject(j.get(),"configured",device_configured());
     cJSON_AddBoolToObject(j.get(),"password_required",device_password_required());
     cJSON_AddBoolToObject(j.get(),"setup_allowed",!device_configured() && from_setup_ap(r));
+    cJSON_AddBoolToObject(j.get(),"on_setup_network",from_setup_ap(r));
+    const auto progress=network_progress();
+    auto *network=cJSON_AddObjectToObject(j.get(),"network");
+    cJSON_AddNumberToObject(network,"attempt",progress.attempt);
+    cJSON_AddStringToObject(network,"state",wifi_flow::phase_name(progress.phase));
+    cJSON_AddStringToObject(network,"error",wifi_flow::error_name(progress.error));
+    cJSON_AddBoolToObject(network,"connected",progress.connected);
+    cJSON_AddBoolToObject(network,"setup_open",progress.setup_open);
+    cJSON_AddNumberToObject(network,"disconnect_reason",progress.disconnect_reason);
+    cJSON_AddStringToObject(network,"ip",progress.ip);
     return send(r,j.get());
+}
+esp_err_t connection_accepted(httpd_req_t *r) {
+    Json j(cJSON_CreateObject(),cJSON_Delete);
+    cJSON_AddBoolToObject(j.get(),"accepted",true); cJSON_AddBoolToObject(j.get(),"connected",false);
+    cJSON_AddNumberToObject(j.get(),"attempt",network_progress().attempt);
+    httpd_resp_set_status(r,"202 Accepted"); return send(r,j.get());
 }
 esp_err_t issue_session(httpd_req_t *r) {
     if (invalidate.exchange(false)) sessions.clear();
@@ -192,12 +208,8 @@ esp_err_t setup(httpd_req_t *r) {
     const char *ssid=j?str(j.get(),"ssid"):nullptr,*wifi=j?str(j.get(),"wifi_password"):nullptr,*password=j?str(j.get(),"password"):nullptr;
     if (!j || cJSON_GetArraySize(j.get())!=3 || !wifi_valid(ssid,wifi) || !security::password_valid(password))
         return error(r,"400 Bad Request","Invalid Wi-Fi details or device password");
-    if (!quiesce()) return error(r,"503 Service Unavailable","Bus not quiescent");
-    const bool saved=server_password_set(password); bus_end_maintenance();
-    if (!saved) return error(r,"500 Internal Server Error","Password storage failed");
-    // The network task waits briefly before disconnecting the browser.
-    if (!network_apply(ssid,wifi)) return error(r,"503 Service Unavailable","Wi-Fi settings busy; log in and retry");
-    return accepted(r);
+    if (!network_begin_setup(ssid,wifi,password)) return error(r,"409 Conflict","A Wi-Fi connection attempt is already running");
+    return connection_accepted(r);
 }
 esp_err_t scan_networks(httpd_req_t *r) {
     const bool mutation=r->method==HTTP_POST;
@@ -369,6 +381,7 @@ esp_err_t api(httpd_req_t *r) {
         const char *ssid=str(j.get(),"ssid"),*password=str(j.get(),"wifi_password");
         if(cJSON_GetArraySize(j.get())!=2 || !wifi_valid(ssid,password)) return error(r,"400 Bad Request","Invalid Wi-Fi configuration");
         if(!network_apply(ssid,password)) return error(r,"409 Conflict","Network settings busy");
+        return connection_accepted(r);
     } else if(!std::strcmp(r->uri,"/api/settings/password")) {
         const char *password=str(j.get(),"password");
         if(cJSON_GetArraySize(j.get())!=1 || !security::password_valid(password)) return error(r,"400 Bad Request","Invalid password");

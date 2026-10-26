@@ -9,9 +9,11 @@ internet are not needed. The setup Wi-Fi is open; no Wi-Fi password is required.
    Check **Hidden network** only if your network is hidden, then enter its name.
    The device password is optional: leave it empty for no login, or choose any
    password with no minimum length.
-3. Save, reconnect your phone to home Wi-Fi, and open the label's
-   **http://haier-c3-xxxxxx.local** address. If your network does not support `.local`,
-   find the controller in the router's device list and open its IP address.
+3. Press **Connect** and stay on the setup Wi-Fi while the device checks the
+   connection. **Connected** appears only after authentication and an IP address
+   are confirmed. Then join your home Wi-Fi and use either displayed link:
+   **http://haier-c3-xxxxxx.local** or its numeric IP. There is no automatic redirect.
+   The setup hotspot closes ten seconds after confirmed success.
 4. If you chose a device password, sign in. Otherwise the controls open directly.
    Check the water readings against the wired
    remote. New installations start in monitoring mode.
@@ -26,9 +28,9 @@ only in RAM, and reboot does not replay commands.
 
 ## Recovery
 
-- **Wrong Wi-Fi details during first setup:** the setup network stays available
-  while connection is attempted (up to ten minutes after settings are submitted).
-  Sign in with the new device password and change Wi-Fi under Settings.
+- **Wrong Wi-Fi details during first setup:** the page shows the specific failure
+  and **Try again**. Setup remains available, inputs are retained, and unsuccessful
+  settings are not saved. There is no device login yet. Correct the details and retry.
 - **New router or Wi-Fi password:** hold the device button for **3–9 seconds and
   release**. Join the label's setup network, open 192.168.4.1, sign in using your
   existing device password, and change Wi-Fi. The temporary network closes after
