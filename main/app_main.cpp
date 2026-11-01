@@ -8,4 +8,5 @@ extern "C" void app_main() {
     server_start();
     ui_start();
     console_start();
+    tailnet_start();
 }

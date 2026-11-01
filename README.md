@@ -1,6 +1,8 @@
 # HaierSAC3
 
 Standalone Haier heat-pump **water** control for an ESP32-C3 SuperMini with 4 MB flash.
+Current firmware uses GPIO4 RX from HW-519 RXD, GPIO5 TX to HW-519 TXD,
+GPIO3 relay and GPIO9 BOOT.
 Use a phone browser on the home network: no Home Assistant, app, broker, or cloud.
 
 Features: off/heat/cool, separate 0.5°C water targets, eco/quiet/turbo, inlet/outlet
@@ -17,7 +19,10 @@ MQTT, Zigbee, schedules, DHW, room PID, and historical storage are omitted.
 - Recipient: [Quick start](docs/QUICKSTART.md).
 - Builder: [Wiring and initial validation](docs/HARDWARE.md).
 - Integrator: [API and CLI](docs/API.md), [OpenAPI](docs/openapi.json).
-- Remote access: [Optional Tailscale subnet router](docs/TAILSCALE.md).
+- Remote access: [Native Tailscale setup and security limits](docs/TAILSCALE.md).
+  No extra home gateway required. Four device slots fill automatically; saved
+  user choices override automatic admission, including while offline.
+  Experimental client: full Tailscale PacketFilter enforcement is not supported.
 - Verification status: [Validation](docs/VALIDATION.md).
 - Copied-source origin: [Attribution](NOTICE.md).
 

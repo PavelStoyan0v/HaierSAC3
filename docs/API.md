@@ -130,3 +130,10 @@ python scripts/device_api.py --host 192.168.1.50 firmware dist/haier-c3-1.0.3/Ha
 
 For scripts, use `--password-file /private/device.key` with appropriate filesystem
 permissions. Do not put the password in a command-line argument or shell history.
+
+Native VPN: `/api/status` includes `tailscale` with `enabled`, `has_key`, `state`
+and assigned `ip`. Authenticated LAN-only `POST /api/settings/tailscale` takes
+`{"enabled":true,"auth_key":"tskey-auth-REPLACE","forget":false}` and schedules
+a reboot. An empty key preserves the saved key. `forget=true` requires disabling
+and clears enrollment/identity on reboot. Never put a real key in shell history.
+See [Tailscale setup and limits](TAILSCALE.md).

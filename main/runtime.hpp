@@ -14,6 +14,7 @@ struct BusTrace {
     static constexpr size_t capacity = 1024;
     View view;
     uint32_t rx_bytes=0, parity_errors=0, framing_errors=0, overflows=0, valid_frames=0, ignored_frames=0;
+    uint32_t rx_high_samples=0, rx_low_samples=0;
     struct Event { uint32_t at=0; uint8_t phase=0,result=0; uint32_t sent=0,confirmed=0,failed=0; };
     Event events[32]{};
     size_t event_count=0, size=0;
@@ -22,6 +23,15 @@ struct BusTrace {
 };
 void bus_trace(BusTrace &);
 void bus_start();
+struct TailnetPeer { char ip[16]{},name[64]{}; bool online=false,preferred=false; };
+struct TailnetStatus {
+    bool enabled=false, has_key=false; char state[32]{}, ip[16]{};
+    uint32_t preferred[4]{}; TailnetPeer peers[4]{}; unsigned peer_count=0;
+};
+void tailnet_start();
+TailnetStatus tailnet_status();
+bool tailnet_save(bool enabled, const char *key, bool forget);
+bool tailnet_save_peers(const uint32_t peers[4]);
 View bus_view();
 size_t bus_stack_free_bytes();
 bool bus_command(haier::Kind, int16_t);

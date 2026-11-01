@@ -5,14 +5,23 @@ Target: ESP32-C3 SuperMini, verified 4 MB flash. Connections are configurable un
 
 | Function | GPIO / configuration |
 |---|---|
-| UART1 RX from RS485 RO | GPIO4 |
-| UART1 TX to RS485 DI | GPIO5 |
+| UART1 RX from tested HW-519 RXD / receiver output | GPIO4 |
+| UART1 TX to tested HW-519 TXD / transmit input | GPIO5 |
 | Remote isolation relay | GPIO3; HIGH isolates, LOW reconnects |
 | Optional RS485 DE | Disabled (`-1`); GPIO6 is suitable if enabled |
 | Setup/reset BOOT button | GPIO9, active low |
 | USB Serial/JTAG | GPIO18/19, reserved |
 | LED | Disabled; no RGB dependency |
 | Protocol | Unit 17, 9600 baud, 8E1 |
+
+The tested HW-519 uses RXD as its output to the ESP receiver and TXD as its
+input from the ESP transmitter. Earlier cross-wiring instructions were wrong
+for this board. Leave GPIO5 disconnected for passive monitoring; transmit and
+relay operation still require supervised validation. PE is not connected to
+UART GND on the tested module; leave PE disconnected and share pump signal GND
+with module UART GND and ESP GND. The module has been observed receiving at
+3.3 V, but genuine MAX485 operation is specified at 5 V: this is not validation
+of production voltage margins. Never apply 5 V UART outputs to the ESP.
 
 GPIO16/17 from the C6 wiring are not usable here. Compile-time checks reject
 overlapping GPIOs and flash/USB/strap assignments for bus signals. GPIO9 is

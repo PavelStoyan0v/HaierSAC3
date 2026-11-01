@@ -3,6 +3,7 @@
 #include "auth.hpp"
 #include "image_policy.hpp"
 #include "setup_address.hpp"
+#include "tailnet_policy.hpp"
 #include "haier/api.hpp"
 #include "web_asset.hpp"
 #include <atomic>
@@ -274,6 +275,29 @@ esp_err_t status(httpd_req_t *r,bool raw) {
     cJSON_AddNumberToObject(j.get(),"uart_framing_errors",trace->framing_errors);
     cJSON_AddNumberToObject(j.get(),"uart_overflows",trace->overflows);
     cJSON_AddNumberToObject(j.get(),"rx_bytes",trace->rx_bytes);
+    const auto tn=tailnet_status();
+    auto *vpn=cJSON_AddObjectToObject(j.get(),"tailscale");
+    cJSON_AddBoolToObject(vpn,"enabled",tn.enabled);
+    cJSON_AddBoolToObject(vpn,"has_key",tn.has_key);
+    cJSON_AddStringToObject(vpn,"state",tn.state);
+    cJSON_AddStringToObject(vpn,"ip",tn.ip);
+    cJSON_AddNumberToObject(vpn,"slot_limit",4);
+    auto *preferred=cJSON_AddArrayToObject(vpn,"preferred_peers");
+    for(auto ip:tn.preferred) {
+        char text[16]{};
+        if(ip) std::snprintf(text,sizeof(text),"%u.%u.%u.%u",unsigned(ip>>24),unsigned((ip>>16)&255),unsigned((ip>>8)&255),unsigned(ip&255));
+        cJSON_AddItemToArray(preferred,cJSON_CreateString(text));
+    }
+    auto *peer_slots=cJSON_AddArrayToObject(vpn,"peer_slots");
+    for(unsigned i=0;i<tn.peer_count;++i) {
+        auto *p=cJSON_CreateObject(); cJSON_AddItemToArray(peer_slots,p);
+        cJSON_AddStringToObject(p,"ip",tn.peers[i].ip); cJSON_AddStringToObject(p,"name",tn.peers[i].name);
+        cJSON_AddBoolToObject(p,"online",tn.peers[i].online); cJSON_AddBoolToObject(p,"preferred",tn.peers[i].preferred);
+    }
+    cJSON_AddNumberToObject(j.get(),"uart_rx_gpio",board::rx);
+    cJSON_AddNumberToObject(j.get(),"uart_tx_gpio",board::tx);
+    cJSON_AddNumberToObject(j.get(),"uart_rx_high_samples",trace->rx_high_samples);
+    cJSON_AddNumberToObject(j.get(),"uart_rx_low_samples",trace->rx_low_samples);
     cJSON_AddNumberToObject(j.get(),"valid_frames",trace->valid_frames);
     cJSON_AddNumberToObject(j.get(),"ignored_frames",trace->ignored_frames);
     wifi_ap_record_t ap{}; nullable(j.get(),"wifi_rssi",esp_wifi_sta_get_ap_info(&ap)==ESP_OK,ap.rssi);
@@ -382,6 +406,42 @@ esp_err_t api(httpd_req_t *r) {
         if(cJSON_GetArraySize(j.get())!=2 || !wifi_valid(ssid,password)) return error(r,"400 Bad Request","Invalid Wi-Fi configuration");
         if(!network_apply(ssid,password)) return error(r,"409 Conflict","Network settings busy");
         return connection_accepted(r);
+    } else if(!std::strcmp(r->uri,"/api/settings/tailscale") || !std::strcmp(r->uri,"/api/settings/tailscale/peers")) {
+        // Enrollment credentials may only be changed via a physical LAN/AP
+        // address, never over the VPN being configured.
+        sockaddr_storage address{}; socklen_t length=sizeof(address);
+        if(getsockname(httpd_req_to_sockfd(r),reinterpret_cast<sockaddr *>(&address),&length)!=0)
+            return error(r,"403 Forbidden","Configure Tailscale from the local network");
+        uint8_t local[4]{}; bool known=false;
+        if(address.ss_family==AF_INET)
+            known=setup_address::ipv4(reinterpret_cast<const uint8_t *>(&reinterpret_cast<sockaddr_in *>(&address)->sin_addr),4,local);
+        else if(address.ss_family==AF_INET6)
+            known=setup_address::ipv4(reinterpret_cast<const uint8_t *>(&reinterpret_cast<sockaddr_in6 *>(&address)->sin6_addr),16,local);
+        if(!known || (local[0]==100 && (local[1]&0xc0)==64))
+            return error(r,"403 Forbidden","Configure Tailscale from the local network");
+        if(!std::strcmp(r->uri,"/api/settings/tailscale/peers")) {
+            auto *list=cJSON_GetObjectItemCaseSensitive(j.get(),"preferred_peers"); uint32_t peers[4]{};
+            if(cJSON_GetArraySize(j.get())!=1 || !cJSON_IsArray(list) || cJSON_GetArraySize(list)>4)
+                return error(r,"400 Bad Request","Expected up to four preferred_peers");
+            for(int i=0;i<cJSON_GetArraySize(list);++i) {
+                auto *item=cJSON_GetArrayItem(list,i);
+                if(!cJSON_IsString(item) || !tailnet_policy::address(item->valuestring,peers[i]))
+                    return error(r,"400 Bad Request","Use Tailscale IPv4 addresses (100.64-127.x.x)");
+            }
+            uint32_t self=0; const auto current=tailnet_status(); tailnet_policy::address(current.ip,self);
+            for(auto peer:peers) if(peer && peer==self)
+                return error(r,"400 Bad Request","Choose your phone/computer IP, not the controller IP");
+            if(!tailnet_save_peers(peers)) return error(r,"400 Bad Request","Duplicate peer or settings storage failed");
+        } else {
+            auto *enabled=cJSON_GetObjectItemCaseSensitive(j.get(),"enabled");
+            auto *forget=cJSON_GetObjectItemCaseSensitive(j.get(),"forget");
+            const char *key=str(j.get(),"auth_key");
+            if(cJSON_GetArraySize(j.get())!=3 || !cJSON_IsBool(enabled) || !cJSON_IsBool(forget) || !key)
+                return error(r,"400 Bad Request","Expected enabled, auth_key and forget");
+            if(!tailnet_save(cJSON_IsTrue(enabled),key,cJSON_IsTrue(forget)))
+                return error(r,"400 Bad Request","Invalid Tailscale key or settings could not be saved");
+        }
+        restart_at=now()+1500; restart_pending=true;
     } else if(!std::strcmp(r->uri,"/api/settings/password")) {
         const char *password=str(j.get(),"password");
         if(cJSON_GetArraySize(j.get())!=1 || !security::password_valid(password)) return error(r,"400 Bad Request","Invalid password");
@@ -431,7 +491,7 @@ void server_start() {
     boot_pending=esp_ota_get_state_partition(esp_ota_get_running_partition(),&state)==ESP_OK && state==ESP_OTA_IMG_PENDING_VERIFY;
     if(boot_pending) ESP_ERROR_CHECK(bus_begin_maintenance()?ESP_OK:ESP_FAIL);
     httpd_config_t config=HTTPD_DEFAULT_CONFIG(); config.server_port=80; config.stack_size=12288;
-    config.max_uri_handlers=16; config.max_open_sockets=5; config.lru_purge_enable=true;
+    config.max_uri_handlers=20; config.max_open_sockets=5; config.lru_purge_enable=true;
     config.recv_wait_timeout=5; config.send_wait_timeout=5;
     httpd_handle_t server=nullptr; ESP_ERROR_CHECK(httpd_start(&server,&config));
     auto route=[&](const char *uri,httpd_method_t method,esp_err_t(*handler)(httpd_req_t *)) {
@@ -442,7 +502,7 @@ void server_start() {
     route("/api/setup",HTTP_POST,setup); route("/api/login",HTTP_POST,login);
     route("/api/wifi/networks",HTTP_GET,scan_networks); route("/api/wifi/networks",HTTP_POST,scan_networks);
     for(const char *uri:{"/api/session","/api/status","/api/trace"}) route(uri,HTTP_GET,api);
-    for(const char *uri:{"/api/logout","/api/command","/api/settings/writes","/api/settings/wifi","/api/settings/password","/api/firmware"}) route(uri,HTTP_POST,api);
+    for(const char *uri:{"/api/logout","/api/command","/api/settings/writes","/api/settings/wifi","/api/settings/password","/api/settings/tailscale","/api/settings/tailscale/peers","/api/firmware"}) route(uri,HTTP_POST,api);
     serving=true;
     ESP_ERROR_CHECK(xTaskCreate(supervisor,"boot_guard",4096,nullptr,3,nullptr)==pdPASS?ESP_OK:ESP_ERR_NO_MEM);
 }

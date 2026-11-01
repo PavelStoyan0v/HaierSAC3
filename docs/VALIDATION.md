@@ -1,5 +1,58 @@
 # Validation and handover gate
 
+## Preferred peer slots 1.2.0 (2026-11-01)
+
+Built and installed on SuperMini GPIO4/5. Four places auto-fill, preferring
+online peers; up to four saved Tailscale IPv4 choices override automatic peers,
+including while offline. Live test saved Samsung A52 and offline Prague,
+rebooted, and confirmed both appeared as preferred with two automatic peers.
+Restored the original four blank preferences and confirmed four automatic
+occupants. Duplicate/non-Tailscale/self-address requests returned HTTP 400.
+Seven native suites, twelve Python tests, UI save/error/edit tests, and the
+phone-size browser regression pass. The choice parser rejects malformed and
+overflowing octets without sscanf, and uses NVS for reboot persistence.
+
+Enabled ESP-IDF dynamic TLS buffers without shrinking TLS record limits.
+Final image is 1,220,720 bytes; 810,896 bytes spare per OTA slot. During the
+observed post-boot VPN test free heap was approximately 51–52 KB, with minimum
+35,928 bytes (previous static-buffer run reached 1,396 bytes). These are short
+live measurements, not long-term minima. TLS-verified DERP connected, all three
+online peers obtained sessions, and HTTP /api/info succeeded through the VPN
+at 100.67.66.43. Writes stayed disabled; no pump commands were sent. Long soak,
+larger tailnets and pump control under VPN load remain unverified.
+
+## SuperMini Tailscale installation (2026-11-01)
+
+Rebuilt native Tailscale 1.1.0 with RX GPIO4 and TX GPIO5; application
+1,215,920 bytes, 815,696 bytes spare per OTA slot. Uploaded over the supported
+OTA endpoint to haier-c3-c3be90 at 192.168.0.222. The controller remained online
+past 60 seconds after reboot, version/pin diagnostics matched, and free heap
+was approximately 150 KB with VPN disabled. Writes remained disabled and no
+pump command was sent. Tailscale is disabled with no enrollment key stored.
+Before AND after upload, this session observed zero RX bytes and unavailable
+pump readings; this test does not validate present bus wiring or control.
+Live tailnet enrollment and resource use with the VPN enabled remain untested.
+
+## Native Tailscale 1.1.0 (2026-10-31)
+
+Pinned ESP-IDF 5.4.1 XIAO C3 build passes: application 1,215,936 bytes,
+below the 1,677,721-byte release budget, with 815,680 bytes free per OTA slot.
+Static DRAM is approximately 121 KB; this is not a runtime VPN heap measurement.
+Six native suites pass, including tunnel HTTP-only ingress (wrong address/port,
+UDP, IPv6, truncation, fragments and variable IPv4 header length). Twelve Python
+API/package tests, embedded UI tests and the phone-size Chrome regression pass.
+Existing MSVC conversion/deprecation warnings in core/auth remain unchanged;
+the vendored client also emits upstream unused-variable warnings.
+
+Live installation was attempted only as far as reachability checks: the device
+hostname did not resolve, its last IP 192.168.0.152 timed out, and no ESP USB
+serial port was present. No 1.1.0 image was flashed, and no tailnet was joined.
+Native enrollment, direct/DERP traffic, reconnect/key expiry, memory pressure,
+VPN-loaded bus/relay deadlines and OTA with VPN running remain UNVERIFIED.
+The client is disabled by default. See TAILSCALE.md for PacketFilter limitations.
+
+## Earlier controller validation
+
 This is a new C3 adaptation. The C6 project's pump tests are evidence for the
 retained protocol core, not proof that this C3 assembly is validated.
 

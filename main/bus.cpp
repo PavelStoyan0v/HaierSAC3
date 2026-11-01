@@ -143,6 +143,10 @@ void worker(void *) {
         const auto now = now_ms();
         xSemaphoreTake(view_mutex, portMAX_DELAY);
         uart_event_t event;
+        // Coarse passive pin sampling: evidence of activity even when the UART
+        // cannot decode it. Counts are samples, not edge or byte counts.
+        if (gpio_get_level(gpio_num_t(board::rx))) ++trace.rx_high_samples;
+        else ++trace.rx_low_samples;
         while (xQueueReceive(uart_events, &event, 0)==pdTRUE) {
             if (event.type==UART_PARITY_ERR) ++trace.parity_errors;
             else if (event.type==UART_FRAME_ERR) ++trace.framing_errors;
@@ -195,6 +199,7 @@ void bus_trace(BusTrace &out) {
     out.framing_errors=trace.framing_errors; out.overflows=trace.overflows;
     out.valid_frames=trace.valid_frames; out.size=trace.size;
     out.ignored_frames=trace.ignored_frames; out.event_count=trace.event_count;
+    out.rx_high_samples=trace.rx_high_samples; out.rx_low_samples=trace.rx_low_samples;
     const size_t event_first=(event_head+32-trace.event_count)%32;
     for (size_t i=0;i<trace.event_count;++i) out.events[i]=trace.events[(event_first+i)%32];
     const size_t first=(trace_head+BusTrace::capacity-trace.size)%BusTrace::capacity;

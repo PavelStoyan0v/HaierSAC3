@@ -15,3 +15,9 @@ ESP-IDF and managed components retain their own upstream license notices in thei
 SDK/component distributions. The copied source checkout has no root LICENSE;
 this private adaptation does not assign a new open-source license to that code.
 Review ownership and licensing before making the repository public.
+
+Native Tailscale support vendors Cameron Malone's MIT-licensed MicroLink and
+Csontikka's C3/no-PSRAM adaptations at commit
+`0a34e85f1a0483e8bf4cb9951dbf1ac531f9fcf0` of `Csontikka/esphome-tailscale`.
+wireguard-lwip and its cryptography retain their embedded license notices.
+See `components/microlink/HAIER_INTEGRATION.md` for origin and local changes.

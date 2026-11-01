@@ -23,7 +23,7 @@ def validate_image(data):
 
 def export(root):
     build=root/'build'; image=build/'HaierSAC3.bin'; data=image.read_bytes(); validate_image(data)
-    target=root/'dist'/'haier-c3-1.0.4'; target.mkdir(parents=True,exist_ok=True)
+    target=root/'dist'/'haier-c3-supermini-1.2.0'; target.mkdir(parents=True,exist_ok=True)
     flash=json.loads((build/'flasher_args.json').read_text())
     files={}
     for offset,name in flash['flash_files'].items():
@@ -31,6 +31,12 @@ def export(root):
         shutil.copyfile(source,target/source.name); files[offset]=source.name
     shutil.copyfile(root/'toolchain.lock.json',target/'toolchain.lock.json')
     shutil.copyfile(root/'dependencies.lock',target/'dependencies.lock')
+    for source,name in [('NOTICE.md','NOTICE.md'),
+                        ('components/microlink/LICENSE','LICENSE-microlink.txt'),
+                        ('components/microlink/LICENSE.esphome','LICENSE-esphome-tailscale.txt'),
+                        ('components/microlink/components/wireguard_lwip/LICENSE','LICENSE-wireguard-lwip.txt'),
+                        ('components/microlink/HAIER_INTEGRATION.md','MICROLINK-INTEGRATION.md')]:
+        shutil.copyfile(root/source,target/name)
     for name in ['README.md','docs/QUICKSTART.md','docs/HARDWARE.md','docs/VALIDATION.md','docs/API.md','docs/openapi.json','docs/TAILSCALE.md','scripts/device_api.py']:
         shutil.copyfile(root/name,target/Path(name).name)
     if (build/'size-report.txt').exists(): shutil.copyfile(build/'size-report.txt',target/'size-report.txt')
@@ -41,13 +47,16 @@ def export(root):
     args=['--chip','esp32c3','--port','COM13','write_flash','--flash_size','4MB','--flash_mode',settings['flash_mode'],'--flash_freq',settings['flash_freq']]
     for offset,name in files.items(): args += [offset,name]
     (target/'flash_args.txt').write_text(' '.join(args)+'\n')
-    manifest={'project':'HaierSAC3','version':'1.0.4','chip':'esp32c3','flash_bytes':0x400000,'app_bytes':len(data),
+    manifest={'project':'HaierSAC3','version':'1.2.0','chip':'esp32c3','board':'ESP32-C3 SuperMini',
+        'uart_rx_gpio':4,'uart_tx_gpio':5,
+        'tailscale':'experimental-native-microlink','microlink_source_revision':'0a34e85f1a0483e8bf4cb9951dbf1ac531f9fcf0',
+        'flash_bytes':0x400000,'app_bytes':len(data),
         'release_budget_bytes':BUDGET,'slot_bytes':SLOT_SIZE,'slot_headroom_bytes':SLOT_SIZE-len(data),'flash_files':files,
         'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip() if (root/'.git'/'HEAD').exists() and subprocess.run(['git','rev-parse','--verify','HEAD'],cwd=root,capture_output=True).returncode==0 else 'uncommitted'}
     (target/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     entries=sorted(p for p in target.iterdir() if p.is_file() and p.name!='SHA256SUMS')
     (target/'SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in entries))
-    archive=root/'dist'/'haier-c3-1.0.4.zip'
+    archive=root/'dist'/'haier-c3-supermini-1.2.0.zip'
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
         for p in sorted(target.iterdir()): z.write(p,p.name)
     print(json.dumps(manifest,indent=2)); print(archive)
