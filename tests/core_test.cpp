@@ -53,6 +53,11 @@ void encoding() {
     assert(!encode(s, {Kind::HeatSetpoint, 6500,0},{},f));
     Snapshot tank = s; tank.blocks[0][0] = 0x85; assert(!encode(tank, {Kind::State,0,0},{},f));
     assert(s.inlet() == 2910 && s.outlet() == 3250); assert(s.preset() == 1);
+    Snapshot adv = s;
+    adv.blocks[1][3] = 0x1000; assert(!adv.water_pump_on());
+    adv.blocks[1][3] = 0x0100; assert(adv.water_pump_on());
+    adv.blocks[3][2] = 0x0024; adv.blocks[3][3] = 0x2200;
+    assert(adv.compressor_set_hz() == 36 && adv.compressor_actual_hz() == 34);
     Snapshot invalid = s; invalid.blocks[1][5] = 0x00ff;
     assert(invalid.inlet() == INT16_MIN && invalid.outlet() == INT16_MIN);
 }

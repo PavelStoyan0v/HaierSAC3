@@ -58,10 +58,11 @@ const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/ht
   assert.equal(await page.locator('#login').isVisible(),false);
   assert.equal(await page.locator('#logout').isVisible(),false);
   if(process.env.SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.SCREENSHOT_DIR,'dashboard.png'),fullPage:true});
-  await page.locator('#settings summary').first().click();await page.locator('#wifi-network option[value="Home"]').waitFor({state:'attached'});
+  await page.click('#settings-nav');await page.locator('#wifi-network option[value="Home"]').waitFor({state:'attached'});
   await page.check('#wifi-hidden');assert.equal(await page.locator('#wifi-ssid').isVisible(),true);assert.equal(await page.locator('#wifi-network-row').isVisible(),false);
   await page.fill('#new-password','x');await page.locator('#device-password-form button').click();await page.locator('#login').waitFor({state:'visible'});
   await page.fill('#password','x');await page.locator('#login-form button').click();await page.locator('#dashboard').waitFor({state:'visible'});
+  await page.click('#settings-nav');
   await page.fill('#new-password','');await page.locator('#device-password-form button').click();await page.locator('#dashboard').waitFor({state:'visible'});
   await page.waitForFunction(()=>document.getElementById('logout').hidden);
   configured=false;passwordRequired=true;loggedIn=false;networkState='idle';networkIp='';onSetupNetwork=true;

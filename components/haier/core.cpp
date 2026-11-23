@@ -80,6 +80,9 @@ int16_t Snapshot::outlet() const {
     const int raw = (((blocks[1][5] >> 4) & 15) << 8) | (blocks[1][6] & 255);
     return raw <= 1250 ? raw * 10 : INT16_MIN;
 }
+uint8_t Snapshot::compressor_actual_hz() const { return uint8_t(blocks[3][3] >> 8); }
+uint8_t Snapshot::compressor_set_hz() const { return uint8_t(blocks[3][2] & 255); }
+bool Snapshot::water_pump_on() const { return (blocks[1][3] >> 8) != 16; }
 static uint16_t word(const uint8_t *p) { return (uint16_t(p[0]) << 8) | p[1]; }
 bool encode(const Snapshot &s, const Command &c, const Config &cfg, Frame &f) {
     if (s.mode() == Mode::Unknown) return false;

@@ -184,9 +184,7 @@ void worker(void *) {
 }
 } // namespace
 void bus_start() {
-    nvs_handle_t handle; uint8_t armed = 0;
-    if (nvs_open("haier", NVS_READONLY, &handle) == ESP_OK) { nvs_get_u8(handle, "writes", &armed); nvs_close(handle); }
-    enabled = armed == 1;
+    enabled = true;
     commands = xQueueCreate(8, sizeof(haier::Command)); view_mutex = xSemaphoreCreateMutex();
     ESP_ERROR_CHECK(commands && view_mutex ? ESP_OK : ESP_ERR_NO_MEM);
     ESP_ERROR_CHECK(xTaskCreate(worker, "haier_bus", 6144, nullptr, 8, &worker_handle) == pdPASS ? ESP_OK : ESP_ERR_NO_MEM);

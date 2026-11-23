@@ -55,6 +55,9 @@ struct Snapshot {
     uint8_t preset() const;
     int16_t inlet() const;
     int16_t outlet() const;
+    uint8_t compressor_actual_hz() const;
+    uint8_t compressor_set_hz() const;
+    bool water_pump_on() const;
 };
 struct Command { Kind kind = Kind::State; int16_t value = 0; Time queued = 0; };
 bool encode(const Snapshot &, const Command &, const Config &, Frame &);

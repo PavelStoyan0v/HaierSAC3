@@ -208,7 +208,7 @@ void worker(void *) {
                 open_setup(); setup_until=now()+600000; close_after=0;
             } else if(request.action==Reset) {
                 if(!pause_bus()) { ESP_LOGE("network","Reset cancelled: bus busy"); continue; }
-                bus_enable(false); server_forget_sessions();
+                server_forget_sessions();
                 ESP_ERROR_CHECK(nvs_flash_erase()); esp_restart();
             } else {
                 pending=request;

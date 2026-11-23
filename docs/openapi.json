@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Haier AquaLink local API",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "description": "Trusted LAN HTTP API. Cookie mutations require X-CSRF-Token from login or /api/session; bearer clients need no CSRF header. No automatic command retries. Temperatures ending centiC are hundredths of Celsius; stale observations are null."
   },
   "servers": [
@@ -291,49 +291,6 @@
           },
           "409": {
             "description": "Disabled writes, maintenance, queue busy, offline, stale data or uncertain transaction state"
-          }
-        }
-      }
-    },
-    "/api/settings/writes": {
-      "post": {
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/Csrf"
-          }
-        ],
-        "summary": "Persist write permission; sends no pump command",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "enabled"
-                ],
-                "properties": {
-                  "enabled": {
-                    "type": "boolean"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "$ref": "#/components/responses/Accepted"
-          },
-          "400": {
-            "$ref": "#/components/responses/BadRequest"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "503": {
-            "description": "Bus maintenance busy"
           }
         }
       }
@@ -675,6 +632,18 @@
               },
               "outlet_centiC": {
                 "type": "integer",
+                "nullable": true
+              },
+              "compressor_actual_hz": {
+                "type": "integer",
+                "nullable": true
+              },
+              "compressor_set_hz": {
+                "type": "integer",
+                "nullable": true
+              },
+              "water_pump_on": {
+                "type": "boolean",
                 "nullable": true
               }
             }

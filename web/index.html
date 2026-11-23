@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0f2433">
+<meta name="theme-color" content="#0b1929">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AquaLink">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,107 +13,167 @@
 <title>Haier AquaLink</title>
 <style>
 :root{
-  --bg:#f2f5f8;
+  --bg:#edf2f7;
   --surface:#ffffff;
-  --surface-alt:#f6f9fb;
-  --border:#dde5ec;
-  --border-strong:#c4d2de;
-  --ink:#122634;
-  --muted:#5a7182;
-  --brand:#0f2433;
-  --accent:#005baa;
-  --accent-hover:#004a8c;
-  --heat:#d95b26;
-  --heat-bg:#fff4ee;
-  --heat-border:#f4c5ae;
-  --cool:#0e78b8;
-  --cool-bg:#eef8fe;
-  --cool-border:#b7ddf5;
-  --ok:#157347;
-  --ok-bg:#e8f6ee;
-  --warn:#8a5600;
-  --warn-bg:#fff3db;
-  --bad:#a82424;
-  --bad-bg:#fdecec;
-  --radius:16px;
-  --radius-sm:10px;
-  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  --surface-soft:#f6f9fc;
+  --border:#dbe3ec;
+  --border-strong:#c2cfdc;
+  --ink:#0f2030;
+  --muted:#5d7287;
+  --brand:#0c1b2a;
+  --accent:#0062c4;
+  --accent-hover:#004e9e;
+  --heat:#dc4e16;
+  --heat-soft:#fff7f3;
+  --heat-border:#f2c7b3;
+  --cool:#0280c2;
+  --cool-soft:#f2faff;
+  --cool-border:#b7def3;
+  --ok:#10b981;
+  --ok-ink:#065f46;
+  --warn:#d97706;
+  --warn-ink:#78350f;
+  --warn-bg:#fef3c7;
+  --bad:#dc2626;
+  --radius:10px;
+  --radius-md:8px;
+  --radius-sm:6px;
+  --shadow:0 4px 18px -6px rgba(12,27,42,.08),0 1px 2px rgba(12,27,42,.04);
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
   color:var(--ink);
   background:var(--bg);
   font-size:16px;
+  -webkit-font-smoothing:antialiased;
 }
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;padding-bottom:72px}
+body{margin:0;min-height:100vh;background:var(--bg);padding-bottom:76px}
+
+/* Sticky crisp header */
 header{
+  position:sticky;
+  top:0;
+  z-index:100;
   background:var(--brand);
-  color:#f5f8fa;
-  padding:16px max(18px,calc((100% - 760px)/2));
+  border-bottom:1px solid rgba(255,255,255,.08);
+  color:#f8fafc;
+  padding:11px max(16px,calc((100% - 720px)/2));
   display:flex;
   justify-content:space-between;
   align-items:center;
   gap:12px;
 }
-header h1{font-size:1.25rem;font-weight:700;letter-spacing:-.02em;margin:0}
-main{max-width:780px;margin:0 auto;padding:18px 14px 32px}
-.card{
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:var(--radius);
-  padding:18px;
-  margin:0 0 14px;
-  box-shadow:0 1px 3px rgba(15,36,51,.04);
-}
-h2{font-size:1rem;font-weight:700;margin:0 0 14px;letter-spacing:-.01em}
-h3{font-size:.93rem;font-weight:700;margin:0 0 10px;color:var(--ink)}
-.muted,small{color:var(--muted);font-size:.84rem;line-height:1.45}
-label{display:block;font-size:.82rem;font-weight:600;color:#2b4354;margin:12px 0 6px}
-input,select,button{font:inherit;border-radius:var(--radius-sm);min-height:44px}
-input,select{
-  width:100%;
-  padding:10px 12px;
-  border:1px solid var(--border-strong);
+.brand-wrap{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-logo{
+  width:28px;
+  height:28px;
+  border-radius:6px;
   background:#fff;
-  color:var(--ink);
+  padding:2px;
+  flex:0 0 auto;
 }
-button{
-  padding:10px 16px;
-  border:1px solid transparent;
-  background:var(--accent);
-  color:#fff;
-  cursor:pointer;
-  font-weight:650;
-  transition:background .15s,border-color .15s,opacity .15s,transform .08s;
+header h1{
+  font-size:1.05rem;
+  font-weight:750;
+  letter-spacing:-.02em;
+  margin:0;
+  white-space:nowrap;
 }
-button:hover:not(:disabled){background:var(--accent-hover)}
-button:active:not(:disabled){transform:scale(.98)}
-button.secondary{background:#eef3f7;color:#1d3b4f;border-color:#d5e0e8}
-button.secondary:hover:not(:disabled){background:#e2ebf2}
-button:disabled{opacity:.42;cursor:not-allowed}
-button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{
-  outline:3px solid #59a8df;
-  outline-offset:2px;
-}
-[hidden]{display:none!important}
-.row{display:flex;gap:10px;align-items:center}
-.row>select,.row>input{flex:1;min-width:0}
-.row>button{flex:0 0 auto}
-.pill{
-  font-size:.76rem;
-  font-weight:700;
-  border-radius:999px;
+.header-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.nav-btn{
+  min-height:32px;
   padding:5px 11px;
-  background:var(--ok-bg);
-  color:var(--ok);
+  border-radius:6px;
+  background:rgba(255,255,255,.09);
+  border:1px solid rgba(255,255,255,.15);
+  color:#e2ecf5;
+  font-size:.78rem;
+  font-weight:650;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  cursor:pointer;
+}
+.nav-btn:hover:not(:disabled){background:rgba(255,255,255,.16)}
+.nav-btn svg{width:15px;height:15px;flex:0 0 auto}
+
+/* Single unified status indicator */
+.pill{
+  font-size:.7rem;
+  font-weight:750;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  border-radius:6px;
+  padding:6px 10px;
+  background:rgba(16,185,129,.16);
+  color:#6ee7b7;
+  border:1px solid rgba(16,185,129,.32);
   display:inline-flex;
   align-items:center;
   gap:6px;
   flex:0 0 auto;
   white-space:nowrap;
 }
-.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.pill.bad{background:var(--warn-bg);color:var(--warn)}
-header .pill{background:rgba(255,255,255,.14);color:#e8f5ee}
-header .pill.bad{background:rgba(255,193,94,.22);color:#ffd58a}
+.pill::before{
+  content:"";
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:currentColor;
+}
+.pill.warn{
+  background:rgba(245,158,11,.16);
+  color:#fcd34d;
+  border-color:rgba(245,158,11,.35);
+}
+.pill.bad{
+  background:rgba(239,68,68,.18);
+  color:#fca5a5;
+  border-color:rgba(239,68,68,.35);
+}
+
+main{max-width:740px;margin:0 auto;padding:18px 14px 28px}
+
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px;
+  margin:0 0 14px;
+  box-shadow:var(--shadow);
+}
+h2{font-size:.76rem;font-weight:750;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 14px}
+h3{font-size:.92rem;font-weight:750;margin:0 0 10px;color:var(--ink)}
+.muted,small{color:var(--muted);font-size:.82rem;line-height:1.45}
+label{display:block;font-size:.79rem;font-weight:650;color:#334c63;margin:12px 0 6px}
+input,select,button{font:inherit;border-radius:var(--radius-sm);min-height:42px}
+input,select{
+  width:100%;
+  padding:9px 12px;
+  border:1px solid var(--border-strong);
+  background:#fff;
+  color:var(--ink);
+  transition:border-color .15s,box-shadow .15s;
+}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,98,196,.13);outline:none}
+button{
+  padding:9px 15px;
+  border:1px solid transparent;
+  background:var(--accent);
+  color:#fff;
+  cursor:pointer;
+  font-weight:650;
+  transition:background .15s,border-color .15s,box-shadow .15s,opacity .15s,transform .08s;
+}
+button:hover:not(:disabled){background:var(--accent-hover)}
+button:active:not(:disabled){transform:scale(.98)}
+button.secondary{background:#f1f5f9;color:#173247;border-color:var(--border)}
+button.secondary:hover:not(:disabled){background:#e4ecf4}
+button:disabled{opacity:.42;cursor:not-allowed}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.row{display:flex;gap:10px;align-items:center}
+.row>select,.row>input{flex:1;min-width:0}
+.row>button{flex:0 0 auto}
 
 /* Floating always-visible toast */
 #message{
@@ -121,270 +181,475 @@ header .pill.bad{background:rgba(255,193,94,.22);color:#ffd58a}
   left:50%;
   bottom:18px;
   transform:translateX(-50%);
-  width:min(calc(100vw - 28px),460px);
+  width:min(calc(100vw - 28px),440px);
   z-index:1000;
-  border-radius:12px;
-  background:#0f2433;
-  color:#f5f8fa;
-  padding:13px 16px;
-  font-size:.88rem;
-  font-weight:600;
+  border-radius:8px;
+  background:var(--brand);
+  color:#f8fafc;
+  padding:12px 16px;
+  font-size:.87rem;
+  font-weight:650;
   line-height:1.4;
   white-space:pre-wrap;
-  box-shadow:0 10px 28px rgba(15,36,51,.28);
+  box-shadow:0 12px 28px -6px rgba(12,27,42,.38);
   cursor:pointer;
   text-align:center;
 }
-#message.ok{background:var(--ok);color:#fff}
-#message.err{background:var(--bad);color:#fff}
-#message.warn{background:#8a5600;color:#fff}
+#message.ok{background:#059669;color:#fff}
+#message.err{background:#dc2626;color:#fff}
+#message.warn{background:#b45309;color:#fff}
 
-/* Status hero */
-.hero-top{
+/* Hero Status & Telemetry Card */
+.hero-card{
+  position:relative;
+  overflow:hidden;
+  padding:20px;
+  transition:border-color .2s,background .2s;
+}
+.hero-card::before{
+  content:"";
+  position:absolute;
+  inset:0 0 auto 0;
+  height:3px;
+  background:#cbd5e1;
+}
+.hero-card.mode-heat{
+  background:linear-gradient(180deg,#fffaf7 0%,#ffffff 42%);
+  border-color:var(--heat-border);
+}
+.hero-card.mode-heat::before{background:var(--heat)}
+.hero-card.mode-cool{
+  background:linear-gradient(180deg,#f5fbff 0%,#ffffff 42%);
+  border-color:var(--cool-border);
+}
+.hero-card.mode-cool::before{background:var(--cool)}
+.hero-card.mode-off::before{background:#94a3b8}
+
+.hero-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:14px;
+  margin-bottom:16px;
+}
+.mode-stack{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mode-value{
+  font-size:2rem;
+  font-weight:850;
+  letter-spacing:-.03em;
+  line-height:1;
+  color:var(--ink);
+}
+.mode-value.heat{color:var(--heat)}
+.mode-value.cool{color:var(--cool)}
+.mode-value.off{color:#64748b}
+.preset-chip{
+  font-size:.7rem;
+  font-weight:750;
+  letter-spacing:.07em;
+  text-transform:uppercase;
+  padding:4px 9px;
+  border-radius:5px;
+  background:var(--surface-soft);
+  border:1px solid var(--border-strong);
+  color:#334e68;
+}
+.target-readout{text-align:right;flex:0 0 auto}
+.target-readout .k{
+  font-size:.67rem;
+  font-weight:750;
+  letter-spacing:.09em;
+  text-transform:uppercase;
+  color:var(--muted);
+}
+.target-readout .v{
+  font-size:1.32rem;
+  font-weight:800;
+  letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+  margin-top:2px;
+}
+
+/* Inlet / Outlet + ΔT badge */
+.temps{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin-bottom:10px;
+}
+.temp-box{
+  background:var(--surface-soft);
+  border:1px solid var(--border);
+  border-radius:var(--radius-md);
+  padding:13px 15px;
+}
+.temp-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:6px;
+  min-height:22px;
+}
+.temp-box .k{
+  font-size:.68rem;
+  color:var(--muted);
+  font-weight:750;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  white-space:nowrap;
+}
+.metric{
+  font-size:2.1rem;
+  font-weight:800;
+  letter-spacing:-.04em;
+  font-variant-numeric:tabular-nums;
+  margin:5px 0 0;
+  line-height:1.05;
+}
+.unit{font-size:.92rem;font-weight:600;color:var(--muted);margin-left:2px}
+.delta-pill{
+  background:var(--surface);
+  border:1px solid var(--border-strong);
+  border-radius:5px;
+  padding:2px 7px;
+  font-size:.7rem;
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+  white-space:nowrap;
+}
+.delta-pill span{color:var(--muted);font-weight:650;margin-right:3px}
+
+/* Live Hardware Telemetry Row */
+.adv-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  padding-top:10px;
+  border-top:1px solid var(--border);
+}
+.adv-tile{
+  background:var(--surface-soft);
+  border:1px solid var(--border);
+  border-radius:var(--radius-md);
+  padding:11px 13px;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  min-width:0;
+}
+.adv-tile .k{
+  font-size:.66rem;
+  font-weight:750;
+  text-transform:uppercase;
+  letter-spacing:.07em;
+  color:var(--muted);
+  white-space:nowrap;
+}
+.adv-val{
+  font-size:1.22rem;
+  font-weight:800;
+  letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums;
+  margin-top:6px;
+  line-height:1.15;
+  display:flex;
+  align-items:baseline;
+  gap:4px;
+  color:var(--ink);
+}
+.adv-val .u{font-size:.76rem;font-weight:650;color:var(--muted)}
+.pump-state{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  font-size:1.18rem;
+  font-weight:800;
+  margin-top:6px;
+  line-height:1.15;
+  color:#64748b;
+}
+.pump-state::before{
+  content:"";
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:#cbd5e1;
+  flex:0 0 auto;
+}
+.pump-state.on{color:var(--ok-ink)}
+.pump-state.on::before{
+  background:var(--ok);
+  box-shadow:0 0 0 3px rgba(16,185,129,.22);
+}
+.hz-bar-track{
+  height:4px;
+  border-radius:2px;
+  background:#dde5ee;
+  overflow:hidden;
+  margin-top:8px;
+}
+.hz-bar-fill{
+  height:100%;
+  width:0%;
+  border-radius:2px;
+  background:var(--accent);
+  transition:width .35s ease,background .2s ease;
+}
+.hero-card.mode-heat .hz-bar-fill{background:var(--heat)}
+.hero-card.mode-cool .hz-bar-fill{background:var(--cool)}
+
+/* Controls Card */
+.control-group{margin-bottom:16px}
+.control-group:last-child{margin-bottom:0}
+.group-label{
+  display:block;
+  font-size:.69rem;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  font-weight:750;
+  color:var(--muted);
+  margin:0 0 7px;
+}
+.segmented{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:4px;
+  background:var(--surface-soft);
+  border:1px solid var(--border);
+  border-radius:var(--radius-md);
+  padding:4px;
+}
+.seg-btn{
+  min-height:44px;
+  padding:8px 10px;
+  border-radius:var(--radius-sm);
+  border:1px solid transparent;
+  background:transparent;
+  color:#334e68;
+  font-weight:750;
+  font-size:.86rem;
+  letter-spacing:.05em;
+}
+.seg-btn:hover:not(:disabled){background:#e9eff6;color:var(--ink)}
+.seg-btn.active{
+  background:var(--brand);
+  color:#fff;
+  box-shadow:0 2px 6px rgba(12,27,42,.2);
+}
+.seg-btn.active.heat{background:var(--heat)}
+.seg-btn.active.cool{background:var(--cool)}
+.seg-btn.active.off{background:#475569}
+
+/* Purposeful Thermostat Target Control */
+.target-card{
+  background:var(--surface-soft);
+  border:1px solid var(--border);
+  border-radius:var(--radius-md);
+  padding:14px 16px;
+}
+.target-card.active-heat{background:var(--heat-soft);border-color:var(--heat-border)}
+.target-card.active-cool{background:var(--cool-soft);border-color:var(--cool-border)}
+.target-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  margin-bottom:12px;
+}
+.target-head label{
+  margin:0;
+  font-size:.7rem;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  font-weight:800;
+  color:var(--muted);
+}
+.target-card.active-heat .target-head label{color:var(--heat)}
+.target-card.active-cool .target-head label{color:var(--cool)}
+.target-bar{
+  display:flex;
+  align-items:stretch;
+  gap:10px;
+}
+.stepper-cluster{
+  flex:1;
+  min-width:0;
+  display:grid;
+  grid-template-columns:48px 1fr 48px;
+  align-items:center;
+  background:#fff;
+  border:1px solid var(--border-strong);
+  border-radius:var(--radius-md);
+  padding:4px;
+  gap:4px;
+  box-shadow:0 1px 2px rgba(12,27,42,.04);
+}
+.stepper-cluster .step-btn{
+  width:100%;
+  min-height:42px;
+  padding:0;
+  border-radius:var(--radius-sm);
+  background:var(--surface-soft);
+  border:1px solid var(--border);
+  color:var(--ink);
+  font-size:1.35rem;
+  line-height:1;
+}
+.stepper-cluster .step-btn:hover:not(:disabled){background:#e6eef6;border-color:var(--border-strong)}
+.temp-readout-box{
+  display:flex;
+  align-items:baseline;
+  justify-content:center;
+  gap:2px;
+  min-width:0;
+}
+.temp-readout-box input{
+  width:4.2ch;
+  min-width:56px;
+  padding:4px 0;
+  min-height:42px;
+  border:0;
+  background:transparent;
+  text-align:right;
+  font-size:1.65rem;
+  font-weight:850;
+  letter-spacing:-.03em;
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+  box-shadow:none;
+  -moz-appearance:textfield;
+}
+.temp-readout-box input:focus{border:0;box-shadow:none;outline:none}
+.temp-readout-box input::-webkit-outer-spin-button,
+.temp-readout-box input::-webkit-inner-spin-button{
+  -webkit-appearance:none;
+  margin:0;
+}
+.temp-readout-box .deg{
+  font-size:1rem;
+  font-weight:700;
+  color:var(--muted);
+  user-select:none;
+}
+.target-bar .apply-btn{
+  flex:0 0 auto;
+  min-width:108px;
+  min-height:50px;
+  padding:10px 22px;
+  border-radius:var(--radius-md);
+  font-weight:750;
+  font-size:.92rem;
+  letter-spacing:.02em;
+}
+.target-card.active-heat .apply-btn{background:var(--heat)}
+.target-card.active-heat .apply-btn:hover:not(:disabled){background:#c2410c}
+.target-card.active-cool .apply-btn{background:var(--cool)}
+.target-card.active-cool .apply-btn:hover:not(:disabled){background:#0369a1}
+.target-off-note{
+  background:var(--surface-soft);
+  border:1px dashed var(--border-strong);
+  border-radius:var(--radius-md);
+  padding:13px;
+  font-size:.84rem;
+  color:var(--muted);
+  text-align:center;
+}
+
+/* Dedicated Settings Page */
+.page-head{
   display:flex;
   justify-content:space-between;
   align-items:center;
   gap:12px;
   margin-bottom:14px;
 }
-.mode-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
-.mode-value{
-  font-size:1.7rem;
-  font-weight:800;
-  letter-spacing:.01em;
-  margin:2px 0 0;
-  line-height:1.1;
-}
-.mode-value.heat{color:var(--heat)}
-.mode-value.cool{color:var(--cool)}
-.mode-value.off{color:var(--muted)}
-.temps{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px;
-  margin-bottom:12px;
-}
-.temp-box{
-  background:var(--surface-alt);
-  border:1px solid var(--border);
-  border-radius:12px;
-  padding:12px 14px;
-}
-.temp-box .k{font-size:.73rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
-.metric{
-  font-size:2.05rem;
-  font-weight:750;
-  letter-spacing:-.04em;
-  font-variant-numeric:tabular-nums;
-  margin:4px 0 0;
-  line-height:1.1;
-}
-.unit{font-size:.92rem;font-weight:500;color:var(--muted);margin-left:3px}
-.summary-strip{
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px 18px;
-  align-items:center;
-  padding-top:11px;
-  border-top:1px solid var(--border);
-  font-size:.85rem;
-  color:var(--muted);
-}
-.summary-strip strong{color:var(--ink)}
-
-/* Controls */
-.lock-banner{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-  flex-wrap:wrap;
-  background:var(--warn-bg);
-  border:1px solid #f0d399;
-  color:#5c3a00;
-  border-radius:12px;
-  padding:10px 14px;
-  margin-bottom:16px;
-  font-size:.85rem;
-  font-weight:500;
-}
-.lock-banner button{min-height:36px;padding:6px 12px;font-size:.82rem}
-.control-group{margin-bottom:16px}
-.control-group:last-of-type{margin-bottom:0}
-.group-label{
-  display:block;
-  font-size:.74rem;
-  text-transform:uppercase;
-  letter-spacing:.07em;
-  font-weight:700;
-  color:var(--muted);
-  margin:0 0 8px;
-}
-.segmented{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:6px;
-  background:var(--surface-alt);
-  border:1px solid var(--border);
-  border-radius:12px;
-  padding:4px;
-}
-.seg-btn{
-  min-height:46px;
-  padding:8px 10px;
-  border-radius:9px;
-  border:1px solid transparent;
-  background:transparent;
-  color:var(--ink);
-  font-weight:750;
-  font-size:.9rem;
-  letter-spacing:.04em;
-}
-.seg-btn:hover:not(:disabled){background:#e9f0f5}
-.seg-btn.active{background:var(--accent);color:#fff;box-shadow:0 2px 5px rgba(15,36,51,.18)}
-.seg-btn.active.heat{background:var(--heat)}
-.seg-btn.active.cool{background:var(--cool)}
-.seg-btn.active.off{background:#475c6c}
-
-/* Single contextual target card */
-.target-card{
-  background:var(--surface-alt);
-  border:1px solid var(--border);
-  border-radius:14px;
-  padding:14px;
-}
-.target-card.active-heat{background:var(--heat-bg);border-color:var(--heat-border)}
-.target-card.active-cool{background:var(--cool-bg);border-color:var(--cool-border)}
-.target-head{
-  display:flex;
-  justify-content:space-between;
-  align-items:baseline;
-  gap:8px;
-  margin-bottom:10px;
-}
-.target-head label{
+.page-head h2{
   margin:0;
-  font-size:.76rem;
-  text-transform:uppercase;
-  letter-spacing:.07em;
-  font-weight:750;
-  color:var(--muted);
+  font-size:1.15rem;
+  font-weight:800;
+  letter-spacing:-.02em;
+  text-transform:none;
+  color:var(--ink);
 }
-.target-card.active-heat .target-head label{color:var(--heat)}
-.target-card.active-cool .target-head label{color:var(--cool)}
-.stepper{display:flex;gap:8px;align-items:center}
-.stepper .step-btn{
-  flex:0 0 50px;
-  width:50px;
-  min-height:48px;
-  padding:0;
-  font-size:1.4rem;
-  line-height:1;
-}
-.temp-field{
-  flex:1;
-  min-width:0;
-  position:relative;
-}
-.temp-field input{
-  text-align:center;
-  font-size:1.35rem;
-  font-weight:750;
-  font-variant-numeric:tabular-nums;
-  padding:8px 28px 8px 10px;
-  min-height:48px;
-}
-.temp-field .deg{
-  position:absolute;
-  right:10px;
-  top:50%;
-  transform:translateY(-50%);
-  color:var(--muted);
-  font-size:.9rem;
-  font-weight:600;
-  pointer-events:none;
-}
-.stepper .apply-btn{
-  flex:0 0 auto;
-  min-width:74px;
-  min-height:48px;
-  padding:8px 16px;
-}
-.target-card.active-heat .apply-btn{background:var(--heat)}
-.target-card.active-cool .apply-btn{background:var(--cool)}
-.target-off-note{
-  background:var(--surface-alt);
-  border:1px dashed var(--border-strong);
-  border-radius:12px;
-  padding:13px 14px;
-  font-size:.86rem;
-  color:var(--muted);
-  text-align:center;
-}
-.tx-bar{
-  margin-top:14px;
-  padding-top:11px;
-  border-top:1px solid var(--border);
-  display:flex;
-  justify-content:space-between;
+.page-head .back-btn{
+  min-height:36px;
+  padding:6px 13px;
+  font-size:.82rem;
+  display:inline-flex;
   align-items:center;
-  gap:10px;
-  flex-wrap:wrap;
+  gap:6px;
 }
-
-/* Settings */
-details>summary{
-  cursor:pointer;
-  font-weight:700;
-  font-size:1rem;
-  list-style:none;
+.settings-grid{
   display:flex;
-  justify-content:space-between;
-  align-items:center;
+  flex-direction:column;
+  gap:14px;
 }
-details>summary::-webkit-details-marker{display:none}
-details>summary::after{content:"+";font-size:1.25rem;color:var(--muted);font-weight:500}
-details[open]>summary::after{content:"−"}
-details>.content{padding-top:14px;display:flex;flex-direction:column;gap:12px}
 .setting-box{
-  background:var(--surface-alt);
+  background:var(--surface);
   border:1px solid var(--border);
-  border-radius:12px;
-  padding:15px;
+  border-radius:var(--radius);
+  padding:18px;
+  box-shadow:var(--shadow);
 }
-.setting-box p{margin:0 0 10px;font-size:.85rem;color:var(--muted);line-height:1.45}
+.setting-box.full{grid-column:1/-1}
+.setting-box p{margin:0 0 10px;font-size:.84rem;color:var(--muted);line-height:1.45}
 .slot-list p{
-  background:#fff;
+  background:var(--surface-soft);
   border:1px solid var(--border);
-  border-radius:8px;
+  border-radius:var(--radius-sm);
   padding:8px 10px;
   margin:0 0 6px;
-  font-size:.83rem;
+  font-size:.82rem;
   color:var(--ink);
 }
-.peer-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
-.peer-grid label{margin-top:6px}
 .checkbox{display:flex;align-items:center;gap:8px;cursor:pointer;margin:10px 0 4px}
-.checkbox input{width:18px;min-height:18px;height:18px;margin:0;flex:0 0 auto}
+.checkbox input{width:17px;min-height:17px;height:17px;margin:0;flex:0 0 auto}
 .scan-status{display:block;min-height:1.3em;margin-top:4px}
 .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
 .narrow{max-width:440px;margin:20px auto}
 hr{border:0;border-top:1px solid var(--border);margin:16px 0}
-a{color:var(--accent)}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
 
-@media(max-width:560px){
-  header{padding:14px 16px}
-  main{padding:14px 12px 32px}
-  .card{padding:16px}
-  .peer-grid{grid-template-columns:1fr}
+@media(max-width:620px){
+  header{padding:10px 12px}
+  main{padding:12px 12px 24px}
+  .card,.hero-card,.setting-box{padding:15px}
+  .mode-value{font-size:1.75rem}
+  .temps{gap:8px}
+  .temp-box{padding:11px 12px}
   .metric{font-size:1.85rem}
+  .delta-pill{padding:2px 6px;font-size:.64rem}
+  .adv-grid{gap:7px}
+  .adv-tile{padding:10px 8px}
+  .adv-tile .k{font-size:.57rem;letter-spacing:.03em}
+  .adv-val{font-size:1.08rem}
+  .pump-state{font-size:1.05rem;gap:5px}
+  .target-bar{gap:8px}
+  .stepper-cluster{grid-template-columns:40px 1fr 40px}
+  .stepper-cluster .step-btn{min-height:40px}
+  .temp-readout-box input{font-size:1.45rem;min-width:48px}
+  .target-bar .apply-btn{min-width:74px;padding:8px 14px;min-height:48px}
+  .nav-label{display:none}
 }
 </style>
 </head>
 <body>
 <header>
-  <h1>Haier AquaLink</h1>
-  <span id="connection" class="pill" hidden>Connected</span>
+  <div class="brand-wrap">
+    <img class="brand-logo" src="/icon.svg" alt="" width="28" height="28">
+    <h1>Haier AquaLink</h1>
+  </div>
+  <div class="header-right">
+    <span id="connection" class="pill" hidden>LIVE</span>
+    <button id="settings-nav" type="button" class="nav-btn" aria-label="Settings" hidden>
+      <svg id="nav-icon-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <svg id="nav-icon-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      <span id="settings-nav-label" class="nav-label">Settings</span>
+    </button>
+  </div>
 </header>
 
 <div id="message" role="status" aria-live="polite" hidden></div>
@@ -441,37 +706,51 @@ a{color:var(--accent)}
   </section>
 
   <div id="dashboard" hidden>
-    <section class="card">
-      <div class="hero-top">
-        <div>
-          <div class="mode-label">Mode</div>
+    <section id="hero-card" class="card hero-card">
+      <div class="hero-head">
+        <div class="mode-stack">
           <div id="mode" class="mode-value">Unavailable</div>
+          <span id="preset" class="preset-chip">—</span>
         </div>
-        <span id="freshness" class="pill bad">Waiting for pump data</span>
+        <div class="target-readout">
+          <div class="k">Target</div>
+          <div id="target" class="v">—</div>
+        </div>
       </div>
+
       <div class="temps">
         <div class="temp-box">
-          <div class="k">Inlet</div>
+          <div class="temp-head"><span class="k">Inlet</span></div>
           <div class="metric"><span id="inlet">—</span><span class="unit">°C</span></div>
         </div>
         <div class="temp-box">
-          <div class="k">Outlet</div>
+          <div class="temp-head">
+            <span class="k">Outlet</span>
+            <span id="delta-wrap" class="delta-pill" hidden><span>ΔT</span><strong id="delta">—</strong></span>
+          </div>
           <div class="metric"><span id="outlet">—</span><span class="unit">°C</span></div>
         </div>
       </div>
-      <div class="summary-strip">
-        <span>Target: <strong id="target">—</strong></span>
-        <span>Preset: <strong id="preset">—</strong></span>
-        <span id="delta-wrap" hidden>ΔT: <strong id="delta">—</strong></span>
+
+      <div class="adv-grid">
+        <div class="adv-tile">
+          <div class="k">Water Pump</div>
+          <div id="water-pump" class="pump-state">—</div>
+        </div>
+        <div class="adv-tile">
+          <div class="k">Compressor Hz</div>
+          <div class="adv-val"><span id="comp-actual">—</span><span class="u">Hz</span></div>
+          <div class="hz-bar-track"><div id="comp-bar" class="hz-bar-fill"></div></div>
+        </div>
+        <div class="adv-tile">
+          <div class="k">Set Hz</div>
+          <div class="adv-val"><span id="comp-set">—</span><span class="u">Hz</span></div>
+        </div>
       </div>
     </section>
 
     <section class="card">
       <h2>Controls</h2>
-      <div id="permission-banner" class="lock-banner">
-        <span id="permission">Controls disabled</span>
-        <button id="unlock-btn" type="button" class="secondary">Enable controls</button>
-      </div>
 
       <div class="control-group">
         <span class="group-label">Mode</span>
@@ -488,13 +767,15 @@ a{color:var(--accent)}
             <label id="target-label" for="target-input">Water target</label>
             <small id="target-hint"></small>
           </div>
-          <div class="stepper">
-            <button id="target-dec" type="button" class="secondary step-btn control" aria-label="Decrease water target">−</button>
-            <div class="temp-field">
-              <input id="target-input" type="number" min="5" max="60" step="0.5" required inputmode="decimal">
-              <span class="deg">°C</span>
+          <div class="target-bar">
+            <div class="stepper-cluster">
+              <button id="target-dec" type="button" class="step-btn control" aria-label="Decrease water target">−</button>
+              <div class="temp-readout-box">
+                <input id="target-input" type="number" min="5" max="60" step="0.5" required inputmode="decimal">
+                <span class="deg">°C</span>
+              </div>
+              <button id="target-inc" type="button" class="step-btn control" aria-label="Increase water target">+</button>
             </div>
-            <button id="target-inc" type="button" class="secondary step-btn control" aria-label="Increase water target">+</button>
             <button id="target-apply" type="submit" class="apply-btn control">Set</button>
           </div>
         </form>
@@ -511,85 +792,76 @@ a{color:var(--accent)}
           <button id="preset-turbo" type="button" class="seg-btn control">TURBO</button>
         </div>
       </div>
-
-      <div class="tx-bar">
-        <small id="transaction">No command result yet.</small>
-      </div>
     </section>
+  </div>
 
-    <section class="card">
-      <details id="settings">
-        <summary>Settings</summary>
-        <div class="content">
-          <div class="setting-box">
-            <h3>Control permission</h3>
-            <p>Verify RS485 and relay wiring before enabling pump controls.</p>
-            <button id="writes" type="button" class="secondary">Enable controls</button>
-          </div>
+  <div id="settings-page" hidden>
+    <div class="page-head">
+      <h2>Settings</h2>
+    </div>
 
-          <form id="wifi-form" class="setting-box">
-            <h3>Wi-Fi</h3>
-            <label for="wifi-network">Network</label>
-            <div id="wifi-network-row" class="row">
-              <select id="wifi-network" required disabled><option value="">Select network</option></select>
-              <button id="wifi-refresh" type="button" class="secondary">Refresh</button>
-            </div>
-            <small id="wifi-scan-status" class="scan-status" role="status"></small>
-            <label class="checkbox"><input id="wifi-hidden" type="checkbox">Hidden network</label>
-            <div id="wifi-hidden-row" hidden>
-              <label for="wifi-ssid">Network name</label>
-              <input id="wifi-ssid" maxlength="32" disabled>
-            </div>
-            <div id="wifi-password-row" hidden>
-              <label for="wifi-password">Wi-Fi password</label>
-              <input id="wifi-password" type="password" maxlength="64" autocomplete="off">
-              <label class="checkbox"><input id="wifi-show-password" type="checkbox">Show password</label>
-            </div>
-            <div class="actions"><button class="secondary">Connect</button></div>
-          </form>
-
-          <form id="device-password-form" class="setting-box">
-            <h3>Device password</h3>
-            <label for="new-password">New password <span class="muted">(optional)</span></label>
-            <input id="new-password" type="password" maxlength="128" autocomplete="new-password">
-            <small>Leave empty to remove the login.</small>
-            <div class="actions"><button class="secondary">Save password</button></div>
-          </form>
-
-          <form id="tailscale-form" class="setting-box">
-            <h3>Tailscale</h3>
-            <p id="tailscale-status">Disabled</p>
-            <p><a id="tailscale-address" hidden></a></p>
-            <div id="tailscale-peers-box" hidden>
-              <small id="tailscale-peers-summary"></small>
-              <div id="tailscale-slots" class="slot-list" aria-live="polite"></div>
-            </div>
-            <label class="checkbox"><input id="tailscale-enabled" type="checkbox">Enable Tailscale</label>
-            <label for="tailscale-key">Auth key</label>
-            <input id="tailscale-key" type="password" maxlength="255" autocomplete="off" placeholder="tskey-auth-…">
-            <small>Leave empty to keep the saved key. Save restarts the device. Configure from your home Wi-Fi.</small>
-            <label class="checkbox"><input id="tailscale-forget" type="checkbox">Forget saved key and device identity</label>
-            <div class="actions"><button class="secondary">Save Tailscale</button></div>
-          </form>
-
-          <form id="firmware-form" class="setting-box">
-            <h3>Firmware update</h3>
-            <label for="firmware-file">Firmware .bin</label>
-            <input id="firmware-file" type="file" accept=".bin" required>
-            <div class="actions"><button class="secondary">Upload firmware</button></div>
-          </form>
-
-          <div class="setting-box">
-            <h3>System</h3>
-            <div class="actions">
-              <button id="diagnostics" type="button" class="secondary">Download diagnostics</button>
-              <button id="logout" type="button" class="secondary">Sign out</button>
-            </div>
-            <p style="margin-top:10px;margin-bottom:0"><small id="version"></small></p>
-          </div>
+    <div class="settings-grid">
+      <form id="wifi-form" class="setting-box">
+        <h3>Wi-Fi</h3>
+        <label for="wifi-network">Network</label>
+        <div id="wifi-network-row" class="row">
+          <select id="wifi-network" required disabled><option value="">Select network</option></select>
+          <button id="wifi-refresh" type="button" class="secondary">Refresh</button>
         </div>
-      </details>
-    </section>
+        <small id="wifi-scan-status" class="scan-status" role="status"></small>
+        <label class="checkbox"><input id="wifi-hidden" type="checkbox">Hidden network</label>
+        <div id="wifi-hidden-row" hidden>
+          <label for="wifi-ssid">Network name</label>
+          <input id="wifi-ssid" maxlength="32" disabled>
+        </div>
+        <div id="wifi-password-row" hidden>
+          <label for="wifi-password">Wi-Fi password</label>
+          <input id="wifi-password" type="password" maxlength="64" autocomplete="off">
+          <label class="checkbox"><input id="wifi-show-password" type="checkbox">Show password</label>
+        </div>
+        <div class="actions"><button class="secondary">Connect</button></div>
+      </form>
+
+      <form id="device-password-form" class="setting-box">
+        <h3>Device password</h3>
+        <label for="new-password">New password <span class="muted">(optional)</span></label>
+        <input id="new-password" type="password" maxlength="128" autocomplete="new-password">
+        <small>Leave empty to remove the login.</small>
+        <div class="actions"><button class="secondary">Save password</button></div>
+      </form>
+
+      <form id="tailscale-form" class="setting-box">
+        <h3>Tailscale</h3>
+        <p id="tailscale-status">Disabled</p>
+        <p><a id="tailscale-address" hidden></a></p>
+        <div id="tailscale-peers-box" hidden>
+          <small id="tailscale-peers-summary"></small>
+          <div id="tailscale-slots" class="slot-list" aria-live="polite"></div>
+        </div>
+        <label class="checkbox"><input id="tailscale-enabled" type="checkbox">Enable Tailscale</label>
+        <label for="tailscale-key">Auth key</label>
+        <input id="tailscale-key" type="password" maxlength="255" autocomplete="off" placeholder="tskey-auth-…">
+        <small>Leave empty to keep the saved key. Save restarts the device. Configure from your home Wi-Fi.</small>
+        <label class="checkbox"><input id="tailscale-forget" type="checkbox">Forget saved key and device identity</label>
+        <div class="actions"><button class="secondary">Save Tailscale</button></div>
+      </form>
+
+      <form id="firmware-form" class="setting-box">
+        <h3>Firmware update</h3>
+        <label for="firmware-file">Firmware .bin</label>
+        <input id="firmware-file" type="file" accept=".bin" required>
+        <div class="actions"><button class="secondary">Upload firmware</button></div>
+      </form>
+
+      <div class="setting-box">
+        <h3>System</h3>
+        <div class="actions">
+          <button id="diagnostics" type="button" class="secondary">Download diagnostics</button>
+          <button id="logout" type="button" class="secondary">Sign out</button>
+        </div>
+        <p style="margin-top:12px;margin-bottom:0"><small id="version"></small></p>
+      </div>
+    </div>
   </div>
 </main>
 
@@ -597,7 +869,7 @@ a{color:var(--accent)}
 'use strict';
 const $=id=>document.getElementById(id);
 let csrf='',state=null,authenticated=false,polling=false,busy=false,passwordRequired=true,hostname='';
-let toastTimer=null,pendingCmd=null,lastTargetMode='';
+let toastTimer=null,pendingCmd=null,lastTargetMode='',currentScreen='';
 const scanState={setup:[],wifi:[]},scanRuns={setup:0,wifi:0};
 const modeLabels={off:'OFF',heat:'HEAT',cool:'COOL'};
 const presetLabels={quiet:'QUIET',eco:'ECO',turbo:'TURBO'};
@@ -616,9 +888,18 @@ $('message').onclick=()=>{pendingCmd=null;message('');};
 
 function controls(enabled){document.querySelectorAll('.control').forEach(b=>b.disabled=!enabled||busy);}
 function screen(id){
-  for(const name of ['setup','unconfigured','connecting','login','dashboard'])$(name).hidden=name!==id;
-  $('connection').hidden=id!=='dashboard';
+  currentScreen=id;
+  for(const name of ['setup','unconfigured','connecting','login','dashboard','settings-page'])$(name).hidden=name!==id;
+  const authedView=id==='dashboard'||id==='settings-page';
+  $('connection').hidden=!authedView;
+  $('settings-nav').hidden=!authedView;
+  const onSettings=id==='settings-page';
+  $('settings-nav-label').textContent=onSettings?'Dashboard':'Settings';
+  $('nav-icon-gear').hidden=onSettings;
+  $('nav-icon-back').hidden=!onSettings;
+  if(onSettings&&authenticated&&!scanState.wifi.length)scanNetworks('wifi');
 }
+$('settings-nav').onclick=()=>{if(authenticated)screen(currentScreen==='settings-page'?'dashboard':'settings-page');};
 
 async function request(path,body,raw=false,refreshed=false){
   const options={method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:{}};
@@ -702,7 +983,6 @@ for(const prefix of ['setup','wifi']){
   $(prefix+'-network').onchange=()=>updateNetworkFields(prefix);
   $(prefix+'-refresh').onclick=()=>scanNetworks(prefix);
 }
-$('settings').ontoggle=()=>{if($('settings').open&&authenticated&&!scanState.wifi.length)scanNetworks('wifi');};
 
 function format(value){return value==null?'—':(value/100).toFixed(1);}
 const results=['No commands sent','Pending','Confirmed','Expired','Rejected','Uncertain — check the pump before retrying','Mismatch','Disconnected','Timed out'];
@@ -763,29 +1043,40 @@ function trackPendingCommand(s){
   }
 }
 
+function updateAdvanced(obs){
+  const actual=obs?.compressor_actual_hz;
+  const setHz=obs?.compressor_set_hz;
+  const pump=obs?.water_pump_on;
+  $('comp-actual').textContent=actual==null?'—':String(actual);
+  $('comp-set').textContent=setHz==null?'—':String(setHz);
+  const bar=$('comp-bar');
+  if(bar.style)bar.style.width=(actual==null?0:Math.max(0,Math.min(100,actual)))+'%';
+  const wp=$('water-pump');
+  if(pump===true){wp.textContent='ON';wp.className='pump-state on';}
+  else if(pump===false){wp.textContent='OFF';wp.className='pump-state';}
+  else{wp.textContent='—';wp.className='pump-state';}
+}
+
 function update(s){
   state=s;
-  const m=s.observed?.mode||'',p=s.observed?.preset||'';
-  $('connection').textContent='Connected';
-  $('connection').className='pill';
+  const obs=s.observed||{},m=obs.mode||'',p=obs.preset||'';
+  $('connection').textContent=s.data_fresh?'LIVE':'NO PUMP DATA';
+  $('connection').className='pill'+(s.data_fresh?'':' warn');
+  $('hero-card').className='card hero-card'+(m?' mode-'+m:'');
   $('mode').textContent=modeLabels[m]||'Unavailable';
   $('mode').className='mode-value'+(m?' '+m:'');
-  $('inlet').textContent=format(s.observed?.inlet_centiC);
-  $('outlet').textContent=format(s.observed?.outlet_centiC);
-  const hasDelta=s.observed?.inlet_centiC!=null&&s.observed?.outlet_centiC!=null;
+  $('inlet').textContent=format(obs.inlet_centiC);
+  $('outlet').textContent=format(obs.outlet_centiC);
+  const hasDelta=obs.inlet_centiC!=null&&obs.outlet_centiC!=null;
   $('delta-wrap').hidden=!hasDelta;
   if(hasDelta){
-    const diff=(s.observed.outlet_centiC-s.observed.inlet_centiC)/100;
+    const diff=(obs.outlet_centiC-obs.inlet_centiC)/100;
     $('delta').textContent=(diff>=0?'+':'')+diff.toFixed(1)+' °C';
   }
-  $('target').textContent=format(s.observed?.water_target_centiC)+' °C';
-  $('preset').textContent=presetLabels[p]||'Unavailable';
-  $('freshness').textContent=s.data_fresh?'Live':'No pump data';
-  $('freshness').className='pill'+(s.data_fresh?'':' bad');
-  $('permission').textContent=s.writes_enabled?'Controls enabled':'Controls disabled (read-only)';
-  $('permission-banner').hidden=!!s.writes_enabled;
-  $('writes').textContent=s.writes_enabled?'Disable controls':'Enable controls';
-  $('transaction').textContent=(s.phase?phases[s.phase]+' · ':'')+(results[s.result]||'Unknown result');
+  $('target').textContent=obs.water_target_centiC!=null?format(obs.water_target_centiC)+' °C':'—';
+  $('preset').textContent=presetLabels[p]||'—';
+  $('preset').hidden=!presetLabels[p];
+  updateAdvanced(obs);
   syncControls(s);
   trackPendingCommand(s);
   $('version').textContent='Version '+(s.version||'—');
@@ -821,15 +1112,17 @@ async function poll(){
     update(await request('/api/status'));
   }catch(e){
     controls(false);state=null;pendingCmd=null;
-    $('connection').textContent='Disconnected';
+    $('connection').textContent='OFFLINE';
     $('connection').className='pill bad';
+    $('hero-card').className='card hero-card';
     $('inlet').textContent=$('outlet').textContent='—';
     $('delta-wrap').hidden=true;
     $('mode').textContent='Unavailable';
     $('mode').className='mode-value';
-    $('target').textContent=$('preset').textContent='Unavailable';
-    $('freshness').textContent='Connection lost';
-    $('freshness').className='pill bad';
+    $('target').textContent='—';
+    $('preset').textContent='—';
+    $('preset').hidden=true;
+    updateAdvanced(null);
     message(e.message,'err');
   }finally{polling=false;}
 }
@@ -855,43 +1148,25 @@ for(const k of ['quiet','eco','turbo']){
 
 function stepTarget(delta){
   const input=$('target-input');
-  const m=state?.observed?.mode||'heat';
-  const current=Number(input.value);
-  const base=Number.isFinite(current)&&input.value!==''?current:(m==='cool'?18:35);
+  const base=Number(input.value)||(state?.observed?.water_target_centiC||3500)/100;
   const next=Math.max(5,Math.min(60,Math.round((base+delta)*2)/2));
   input.value=next.toFixed(1);
   input.dataset.dirty='1';
   if(state)syncControls(state);
 }
+$('target-input').oninput=()=>{
+  $('target-input').dataset.dirty='1';
+  if(state)syncControls(state);
+};
 $('target-dec').onclick=()=>stepTarget(-0.5);
 $('target-inc').onclick=()=>stepTarget(0.5);
-$('target-input').oninput=()=>{$('target-input').dataset.dirty='1';if(state)syncControls(state);};
 $('target-form').onsubmit=e=>{
   e.preventDefault();
   const m=state?.observed?.mode;
   if(m!=='heat'&&m!=='cool')return;
   const val=Number($('target-input').value);
-  delete $('target-input').dataset.dirty;
-  action(()=>command(m+'_setpoint',val));
-};
-
-async function toggleWrites(){
-  const enabled=!state?.writes_enabled;
-  if(enabled&&!confirm('Enable pump controls?'))return;
-  await request('/api/settings/writes',{enabled});
-  message(enabled?'Controls enabled.':'Controls disabled.','ok',2500);
-  update(await request('/api/status'));
-}
-$('writes').onclick=()=>action(toggleWrites);
-$('unlock-btn').onclick=()=>action(toggleWrites);
-
-$('login-form').onsubmit=e=>{
-  e.preventDefault();
-  action(async()=>{
-    const result=await request('/api/login',{password:$('password').value});
-    $('password').value='';csrf=result.csrf;authenticated=true;message('');
-    screen('dashboard');update(await request('/api/status'));
-  });
+  if(Number.isNaN(val)||val<5||val>60)return;
+  action(()=>command(m==='heat'?'heat_setpoint':'cool_setpoint',val));
 };
 
 let connectionRun=0,retryForm='setup';
@@ -907,8 +1182,8 @@ async function showConnecting(attempt,form){
   $('connecting-title').textContent='Connecting…';
   $('connecting-status').textContent='Waiting for Wi-Fi authentication and an IP address.';
   $('connection-links').hidden=true;$('connection-retry').hidden=true;
-  $('home-address').removeAttribute('href');$('home-address').textContent='';
-  $('home-ip').removeAttribute('href');$('home-ip').textContent='';
+  if($('home-address').removeAttribute){$('home-address').removeAttribute('href');$('home-ip').removeAttribute('href');}
+  $('home-address').textContent='';$('home-ip').textContent='';
   const started=Date.now();
   while(run===connectionRun&&Date.now()-started<45000){
     try{
@@ -945,8 +1220,12 @@ $('connection-retry').onclick=()=>action(async()=>{
     screen('setup');if(!scanState.setup.length)await scanNetworks('setup');return;
   }
   await init();
-  if(authenticated){$('settings').open=true;$('wifi-form').scrollIntoView({behavior:'smooth'});}
+  if(authenticated)screen('settings-page');
 });
+
+for(const [toggle,input] of [['setup-show-wifi','setup-wifi'],['wifi-show-password','wifi-password']]){
+  $(toggle).onchange=()=>{$(input).type=$(toggle).checked?'text':'password';};
+}
 
 $('setup-form').onsubmit=e=>{
   e.preventDefault();
@@ -955,6 +1234,15 @@ $('setup-form').onsubmit=e=>{
     const result=await request('/api/setup',{ssid,wifi_password:$('setup-wifi').value,password:$('setup-password').value});
     if(!Number.isInteger(result.attempt)||result.connected!==false)throw Error('The device did not start a connection attempt.');
     showConnecting(result.attempt,'setup');
+  });
+};
+
+$('login-form').onsubmit=e=>{
+  e.preventDefault();
+  action(async()=>{
+    const result=await request('/api/login',{password:$('password').value});
+    $('password').value='';csrf=result.csrf;authenticated=true;message('');
+    screen('dashboard');update(await request('/api/status'));
   });
 };
 
@@ -967,10 +1255,6 @@ $('wifi-form').onsubmit=e=>{
     showConnecting(result.attempt,'wifi');
   });
 };
-
-for(const [toggle,input] of [['setup-show-wifi','setup-wifi'],['wifi-show-password','wifi-password']]){
-  $(toggle).onchange=()=>{$(input).type=$(toggle).checked?'text':'password';};
-}
 
 $('device-password-form').onsubmit=e=>{
   e.preventDefault();
@@ -1027,7 +1311,7 @@ $('logout').onclick=()=>action(async()=>{
 async function init(){
   try{
     const info=await request('/api/info');
-    hostname=info.hostname;
+    hostname=info.hostname||'aqualink';
     passwordRequired=info.password_required!==false;
     $('setup-name').textContent=hostname;
     $('logout').hidden=!passwordRequired;
@@ -1048,11 +1332,10 @@ async function init(){
     }
   }catch(e){
     message(e.message,'err');
-    $('connection').textContent='Disconnected';
+    $('connection').textContent='OFFLINE';
     $('connection').className='pill bad';
   }
 }
-
 setInterval(poll,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
 init();

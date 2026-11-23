@@ -6,7 +6,7 @@ function element(){return {value:'',hidden:true,textContent:'',className:'',disa
 function node(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);}
 const control=[node('control1'),node('control2')];
 const calls=[];let fail=false;
-const snapshot={observed:{mode:'heat',inlet_centiC:2850,outlet_centiC:3100,water_target_centiC:3150,preset:'eco'},data_fresh:true,writable:true,writes_enabled:true,phase:0,result:2,confirmed:1,failed:0};
+const snapshot={observed:{mode:'heat',inlet_centiC:2850,outlet_centiC:3100,water_target_centiC:3150,preset:'eco',compressor_actual_hz:34,compressor_set_hz:36,water_pump_on:true},data_fresh:true,writable:true,writes_enabled:true,phase:0,result:2,confirmed:1,failed:0};
 const context=vm.createContext({console,AbortController,clearTimeout:()=>{},document:{hidden:false,getElementById:node,createElement:()=>element(),querySelectorAll:()=>control,addEventListener:()=>{},activeElement:null},confirm:()=>true,setInterval:()=>{},setTimeout:()=>{},Blob,URL,
  fetch:async(path,options)=>{calls.push({path,options});if(fail)throw Error('Connection lost');return {ok:true,status:200,json:async()=>path==='/api/info'?{configured:true,hostname:'haier-test',version:'1.0.0'}:path==='/api/session'?{csrf:'test'}:snapshot};}});
 vm.runInContext(source,context);
@@ -15,15 +15,21 @@ async function tick(){await new Promise(resolve=>setImmediate(resolve));}
  await tick();await tick();
  assert.equal(node('inlet').textContent,'28.5');assert.equal(control[0].disabled,false);
  assert.equal(node('mode').textContent,'HEAT');assert.equal(node('preset').textContent,'ECO');
+ assert.equal(node('connection').textContent,'LIVE');
+ assert.equal(node('water-pump').textContent,'ON');
+ assert.equal(node('comp-actual').textContent,'34');
+ assert.equal(node('comp-set').textContent,'36');
  assert.equal(node('target-form').hidden,false);assert.equal(node('target-off-note').hidden,true);
  assert(!calls.some(c=>c.options.method==='POST')); // loading never controls the pump
+ node('settings-nav').onclick();assert.equal(node('settings-page').hidden,false);assert.equal(node('dashboard').hidden,true);
+ node('settings-nav').onclick();assert.equal(node('settings-page').hidden,true);assert.equal(node('dashboard').hidden,false);
  context.snapshot=snapshot;
- vm.runInContext("update({...snapshot,observed:{...snapshot.observed,mode:'off'}})",context);
- assert.equal(node('mode').textContent,'OFF');assert.equal(node('target-form').hidden,true);assert.equal(node('target-off-note').hidden,false);
- vm.runInContext('update({...snapshot, observed:{...snapshot.observed,inlet_centiC:null,outlet_centiC:null},data_fresh:false,writable:false})',context);
- assert.equal(node('inlet').textContent,'—');assert.equal(control[0].disabled,true);
+ vm.runInContext("update({...snapshot,observed:{...snapshot.observed,mode:'off',water_pump_on:false,compressor_actual_hz:0,compressor_set_hz:0}})",context);
+ assert.equal(node('mode').textContent,'OFF');assert.equal(node('water-pump').textContent,'OFF');assert.equal(node('comp-actual').textContent,'0');assert.equal(node('target-form').hidden,true);assert.equal(node('target-off-note').hidden,false);
+ vm.runInContext('update({...snapshot, observed:{...snapshot.observed,inlet_centiC:null,outlet_centiC:null,compressor_actual_hz:null,compressor_set_hz:null,water_pump_on:null},data_fresh:false,writable:false})',context);
+ assert.equal(node('inlet').textContent,'—');assert.equal(node('connection').textContent,'NO PUMP DATA');assert.equal(node('water-pump').textContent,'—');assert.equal(control[0].disabled,true);
  fail=true;await vm.runInContext('poll()',context);
- assert.equal(node('mode').textContent,'Unavailable');assert.equal(node('inlet').textContent,'—');assert.equal(control[0].disabled,true);
+ assert.equal(node('mode').textContent,'Unavailable');assert.equal(node('connection').textContent,'OFFLINE');assert.equal(node('inlet').textContent,'—');assert.equal(control[0].disabled,true);
  fail=false;context.document.hidden=true;const count=calls.length;await vm.runInContext('poll()',context);assert.equal(calls.length,count);
  context.document.hidden=false;
  vm.runInContext('update(snapshot)',context);

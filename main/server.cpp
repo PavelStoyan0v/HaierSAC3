@@ -347,6 +347,10 @@ esp_err_t status(httpd_req_t *r,bool raw) {
     nullable(o,"outlet_centiC",s.fresh(1,time,10000) && s.outlet()!=INT16_MIN,s.outlet());
     if(s.fresh(2,time,10000) && s.preset()<3) cJSON_AddStringToObject(o,"preset",s.preset()==0?"eco":s.preset()==1?"quiet":"turbo");
     else cJSON_AddNullToObject(o,"preset");
+    nullable(o,"compressor_actual_hz",s.fresh(3,time,10000),s.compressor_actual_hz());
+    nullable(o,"compressor_set_hz",s.fresh(3,time,10000),s.compressor_set_hz());
+    if(s.fresh(1,time,10000)) cJSON_AddBoolToObject(o,"water_pump_on",s.water_pump_on());
+    else cJSON_AddNullToObject(o,"water_pump_on");
     nullable(j.get(),"heat_target_centiC",v.heat!=INT16_MIN,v.heat);
     nullable(j.get(),"cool_target_centiC",v.cool!=INT16_MIN,v.cool);
     auto *events=cJSON_AddArrayToObject(j.get(),"events");
@@ -431,12 +435,7 @@ esp_err_t api(httpd_req_t *r) {
         auto *value=cJSON_GetObjectItemCaseSensitive(j.get(),"value"); haier::Command command;
         if(!value || !haier::api_command(str(j.get(),"control"),cJSON_IsString(value)?value->valuestring:nullptr,
             cJSON_IsNumber(value),value->valuedouble,board::protocol(),command)) return error(r,"400 Bad Request","Unsupported command or value");
-        if(!bus_command(command.kind,command.value)) return error(r,"409 Conflict","Writes disabled, busy, offline or pump data stale");
-    } else if(!std::strcmp(r->uri,"/api/settings/writes")) {
-        auto *enabled=cJSON_GetObjectItemCaseSensitive(j.get(),"enabled");
-        if(cJSON_GetArraySize(j.get())!=1 || !cJSON_IsBool(enabled)) return error(r,"400 Bad Request","Expected boolean enabled");
-        if(!quiesce()) return error(r,"503 Service Unavailable","Bus not quiescent");
-        bus_enable(cJSON_IsTrue(enabled)); bus_end_maintenance();
+        if(!bus_command(command.kind,command.value)) return error(r,"409 Conflict","Busy, offline or pump data stale");
     } else if(!std::strcmp(r->uri,"/api/settings/wifi")) {
         const char *ssid=str(j.get(),"ssid"),*password=str(j.get(),"wifi_password");
         if(cJSON_GetArraySize(j.get())!=2 || !wifi_valid(ssid,password)) return error(r,"400 Bad Request","Invalid Wi-Fi configuration");
@@ -524,7 +523,7 @@ void server_start() {
     route("/api/setup",HTTP_POST,setup); route("/api/login",HTTP_POST,login);
     route("/api/wifi/networks",HTTP_GET,scan_networks); route("/api/wifi/networks",HTTP_POST,scan_networks);
     for(const char *uri:{"/api/session","/api/status","/api/trace"}) route(uri,HTTP_GET,api);
-    for(const char *uri:{"/api/logout","/api/command","/api/settings/writes","/api/settings/wifi","/api/settings/password","/api/settings/tailscale","/api/firmware"}) route(uri,HTTP_POST,api);
+    for(const char *uri:{"/api/logout","/api/command","/api/settings/wifi","/api/settings/password","/api/settings/tailscale","/api/firmware"}) route(uri,HTTP_POST,api);
     ESP_ERROR_CHECK(httpd_register_err_handler(server,HTTPD_404_NOT_FOUND,captive_or_not_found));
     ESP_ERROR_CHECK(httpd_register_err_handler(server,HTTPD_405_METHOD_NOT_ALLOWED,captive_or_not_found));
     serving=true;

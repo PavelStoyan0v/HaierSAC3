@@ -2,6 +2,19 @@
 
 All notable changes to **Haier AquaLink** (`HaierSAC3`) are documented here.
 
+## [1.5.0] - 2026-11-23
+
+### Added
+- **Live advanced heat-pump telemetry** (matching verified `HaierSAMatter` Modbus decoding):
+  - **WATER PUMP** (`ON` / `OFF`, decoded from `(blocks[1][3] >> 8) != 16`, exposed as `observed.water_pump_on`).
+  - **COMPRESSOR HZ** (actual inverter frequency in Hz with load bar, decoded from `blocks[3][3] >> 8`, exposed as `observed.compressor_actual_hz`).
+  - **SET HZ** (target compressor frequency in Hz, decoded from `blocks[3][2] & 255`, exposed as `observed.compressor_set_hz`).
+- **Local UI preview server** (`scripts/preview_ui.py`) for fast local design iteration without flashing.
+
+### Improved
+- **Modernized web UI**: Crisp architectural radii, mode-reactive status hero card (`HEAT` / `COOL` / `OFF`), single unified header status pill (`LIVE` / `NO PUMP DATA` / `OFFLINE`) alongside the AquaLink logo (removing duplicate `Connected` + `Live` badges), symmetric full-width target stepper with `°C` tight against the value, and a dedicated single-column **Settings** view accessed from the header.
+- **Controls enabled by default**: Removed the manual read-only "Disable controls" lock and `/api/settings/writes` toggle (OTA maintenance pause and fresh bus data safety gates remain enforced).
+
 ## [1.4.0] - 2026-11-23
 
 ### Improved
