@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
@@ -32,21 +34,30 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.Callable
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 class MainActivity : Activity() {
     companion object {
         private const val PREFS = "aqualink_prefs"
         private const val KEY_LAN_URL = "lan_url"
         private const val KEY_REMOTE_URL = "remote_url"
+        private const val KEY_MAGIC_HOST = "magic_host"
         private const val SETUP_URL = "http://192.168.4.1"
         private const val DEFAULT_LAN_URL = "http://aqualink.local"
+        private const val DEFAULT_TAILSCALE_HOST = "aqualink"
         private const val FILE_CHOOSER_REQ = 1001
         private const val SERVICE_TYPE = "_http._tcp."
     }
+
+    private data class Candidate(val url: String, val label: String, val timeoutMs: Int)
+    private data class Hit(val url: String, val label: String)
 
     private lateinit var webView: WebView
     private lateinit var statusText: TextView
@@ -55,7 +66,8 @@ class MainActivity : Activity() {
     private lateinit var offlineDetail: TextView
 
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val ioExecutor = Executors.newSingleThreadExecutor()
+    private val ioExecutor = Executors.newCachedThreadPool()
+    private val connectGen = AtomicInteger(0)
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var activeUrl: String? = null
     private var nsdManager: NsdManager? = null
@@ -91,7 +103,11 @@ class MainActivity : Activity() {
         bar.addView(statusText)
 
         bar.addView(makeBarButton("Reload") {
-            activeUrl?.let { webView.reload() } ?: autoConnect()
+            if (webView.visibility == View.VISIBLE && activeUrl != null) {
+                webView.reload()
+            } else {
+                autoConnect()
+            }
         })
         bar.addView(makeBarButton("Connect") {
             showConnectionDialog()
@@ -128,11 +144,14 @@ class MainActivity : Activity() {
             setPadding(0, dp(10), 0, dp(22))
         }
         offlineBox.addView(offlineDetail)
-        offlineBox.addView(makeActionButton("Scan Local Network", "#005BAA") { autoConnect() })
+        offlineBox.addView(makeActionButton("Retry Auto-Connect", "#005BAA") { autoConnect() })
+        offlineBox.addView(makeActionButton("Open via Tailscale (${magicHost()})", "#0F7A5A") {
+            loadTarget("http://${magicHost()}", "Tailscale")
+        })
         offlineBox.addView(makeActionButton("Open Setup Wi-Fi (192.168.4.1)", "#1468A8") {
             loadTarget(SETUP_URL, "Setup AP")
         })
-        offlineBox.addView(makeActionButton("Set IP / Tailscale Address", "#475C6C") {
+        offlineBox.addView(makeActionButton("Manual Address", "#475C6C") {
             showConnectionDialog()
         })
         root.addView(offlineBox)
@@ -156,7 +175,7 @@ class MainActivity : Activity() {
                 ) {
                     if (request?.isForMainFrame == true) {
                         progressBar.visibility = View.GONE
-                        showOffline("Could not reach ${activeUrl ?: "controller"}.\nCheck Wi-Fi or Tailscale, then retry.")
+                        showOffline("Could not reach ${activeUrl ?: "controller"}.\nCheck Wi-Fi or Tailscale, then tap Retry Auto-Connect.")
                     }
                 }
             }
@@ -216,6 +235,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        connectGen.incrementAndGet()
         stopNsd()
         ioExecutor.shutdownNow()
         super.onDestroy()
@@ -223,10 +243,30 @@ class MainActivity : Activity() {
 
     private fun prefs() = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+    private fun magicHost(): String =
+        prefs().getString(KEY_MAGIC_HOST, DEFAULT_TAILSCALE_HOST)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: DEFAULT_TAILSCALE_HOST
+
     private fun normalizeUrl(raw: String): String {
         val trimmed = raw.trim().trimEnd('/')
         if (trimmed.isEmpty()) return ""
         return if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) trimmed else "http://$trimmed"
+    }
+
+    private fun networkTransports(): Pair<Boolean, Boolean> {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            ?: return Pair(true, false)
+        var onWifi = false
+        var onVpn = false
+        @Suppress("DEPRECATION")
+        for (net in cm.allNetworks) {
+            val caps = cm.getNetworkCapabilities(net) ?: continue
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) onWifi = true
+            if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) onVpn = true
+        }
+        return Pair(onWifi, onVpn)
     }
 
     private fun probeInfo(baseUrl: String, timeoutMs: Int = 1500): Boolean {
@@ -240,13 +280,45 @@ class MainActivity : Activity() {
             val code = conn.responseCode
             val body = if (code == 200) conn.inputStream.bufferedReader().readText() else ""
             conn.disconnect()
-            code == 200 && body.contains("\"hostname\"")
+            if (code == 200 && body.contains("\"hostname\"")) {
+                try {
+                    val host = JSONObject(body).optString("hostname", "").trim()
+                    if (host.isNotEmpty() && !host.contains(" ")) {
+                        prefs().edit().putString(KEY_MAGIC_HOST, host).apply()
+                    }
+                } catch (_: Exception) {}
+                true
+            } else {
+                false
+            }
         } catch (_: Exception) {
             false
         }
     }
 
+    private fun probeBatch(candidates: List<Candidate>, maxWaitMs: Long): Hit? {
+        if (candidates.isEmpty()) return null
+        val futures = candidates.map { c ->
+            c to ioExecutor.submit(Callable { probeInfo(c.url, c.timeoutMs) })
+        }
+        val deadline = System.currentTimeMillis() + maxWaitMs
+        for ((c, future) in futures) {
+            val remaining = (deadline - System.currentTimeMillis()).coerceAtLeast(100)
+            val ok = try {
+                future.get(remaining, TimeUnit.MILLISECONDS)
+            } catch (_: Exception) {
+                false
+            }
+            if (ok) {
+                futures.forEach { it.second.cancel(true) }
+                return Hit(c.url, c.label)
+            }
+        }
+        return null
+    }
+
     private fun autoConnect() {
+        val gen = connectGen.incrementAndGet()
         stopNsd()
         progressBar.visibility = View.VISIBLE
         statusText.text = "Searching for AquaLink…"
@@ -254,29 +326,69 @@ class MainActivity : Activity() {
 
         val savedLan = prefs().getString(KEY_LAN_URL, "") ?: ""
         val savedRemote = prefs().getString(KEY_REMOTE_URL, "") ?: ""
+        val magicUrl = "http://${magicHost()}"
+        val (onWifi, onVpn) = networkTransports()
 
         ioExecutor.execute {
-            if (probeInfo(SETUP_URL, 900)) {
-                mainHandler.post { loadTarget(SETUP_URL, "Setup AP") }
-                return@execute
+            // 1. Fast parallel local LAN / Setup AP check when on Wi-Fi
+            if (onWifi) {
+                val localCandidates = buildList {
+                    add(Candidate(SETUP_URL, "Setup AP", 800))
+                    if (savedLan.isNotEmpty() && savedLan != SETUP_URL) {
+                        add(Candidate(savedLan, "LAN", 1300))
+                    }
+                    if (DEFAULT_LAN_URL != savedLan) {
+                        add(Candidate(DEFAULT_LAN_URL, "LAN", 1300))
+                    }
+                }
+                val localHit = probeBatch(localCandidates, 1600)
+                if (localHit != null && connectGen.get() == gen) {
+                    mainHandler.post { loadTarget(localHit.url, localHit.label) }
+                    return@execute
+                }
             }
-            if (savedLan.isNotEmpty() && savedLan != SETUP_URL && probeInfo(savedLan, 1400)) {
-                mainHandler.post { loadTarget(savedLan, "LAN") }
-                return@execute
+
+            // 2. Automatic Tailscale MagicDNS + saved remote check
+            val remoteCandidates = buildList {
+                if (savedRemote.isNotEmpty()) {
+                    add(Candidate(savedRemote, "Tailscale", 3800))
+                }
+                if (magicUrl != savedRemote) {
+                    add(Candidate(magicUrl, "Tailscale", 3800))
+                }
             }
-            if (probeInfo(DEFAULT_LAN_URL, 1400)) {
-                mainHandler.post { loadTarget(DEFAULT_LAN_URL, "LAN") }
-                return@execute
+            val tryTailscaleNow = onVpn || !onWifi || savedRemote.isNotEmpty()
+            if (tryTailscaleNow && connectGen.get() == gen) {
+                mainHandler.post {
+                    if (connectGen.get() == gen) statusText.text = "Connecting via Tailscale…"
+                }
+                var remoteHit = probeBatch(remoteCandidates, 4200)
+                // Cold on-demand WireGuard handshake over DERP can take a moment on mobile data; retry once.
+                if (remoteHit == null && (!onWifi || onVpn) && connectGen.get() == gen) {
+                    remoteHit = probeBatch(remoteCandidates, 3000)
+                }
+                if (remoteHit != null && connectGen.get() == gen) {
+                    mainHandler.post { loadTarget(remoteHit.url, remoteHit.label) }
+                    return@execute
+                }
             }
-            if (savedRemote.isNotEmpty() && probeInfo(savedRemote, 2200)) {
-                mainHandler.post { loadTarget(savedRemote, "Remote") }
-                return@execute
+
+            // 3. On Wi-Fi: fall back to mDNS discovery (handles router DHCP IP changes)
+            if (onWifi && connectGen.get() == gen) {
+                mainHandler.post {
+                    if (connectGen.get() == gen) startNsdDiscovery(gen, !tryTailscaleNow, magicUrl)
+                }
+            } else if (connectGen.get() == gen) {
+                mainHandler.post {
+                    if (connectGen.get() == gen) {
+                        showOffline("Could not reach AquaLink over Tailscale (${magicHost()}).\nMake sure Tailscale is enabled on your phone and the controller is online.")
+                    }
+                }
             }
-            mainHandler.post { startNsdDiscovery() }
         }
     }
 
-    private fun startNsdDiscovery() {
+    private fun startNsdDiscovery(gen: Int, fallbackMagicDns: Boolean, magicUrl: String) {
         statusText.text = "Scanning Wi-Fi (mDNS)…"
         try {
             val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
@@ -299,11 +411,11 @@ class MainActivity : Activity() {
                             val host = info.host?.hostAddress ?: return
                             val port = info.port
                             val url = if (port == 80) "http://$host" else "http://$host:$port"
-                            if (found.compareAndSet(false, true)) {
+                            if (found.compareAndSet(false, true) && connectGen.get() == gen) {
                                 prefs().edit().putString(KEY_LAN_URL, url).apply()
                                 mainHandler.post {
                                     stopNsd()
-                                    loadTarget(url, "LAN")
+                                    if (connectGen.get() == gen) loadTarget(url, "LAN")
                                 }
                             }
                         }
@@ -319,14 +431,27 @@ class MainActivity : Activity() {
             nsdManager?.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
 
             mainHandler.postDelayed({
-                if (!found.get() && discovering.get()) {
+                if (!found.get() && discovering.get() && connectGen.get() == gen) {
                     stopNsd()
-                    showOffline("No AquaLink found on local Wi-Fi.\nConnect to your home Wi-Fi, enable Tailscale, or join the 'aqualink' setup Wi-Fi.")
+                    if (fallbackMagicDns) {
+                        statusText.text = "Checking Tailscale…"
+                        ioExecutor.execute {
+                            val ok = probeInfo(magicUrl, 2500)
+                            if (connectGen.get() == gen) {
+                                mainHandler.post {
+                                    if (ok) loadTarget(magicUrl, "Tailscale")
+                                    else showOffline("No AquaLink found on local Wi-Fi or Tailscale.\nConnect to your home Wi-Fi, turn on Tailscale, or join the 'aqualink' setup Wi-Fi.")
+                                }
+                            }
+                        }
+                    } else {
+                        showOffline("No AquaLink found on local Wi-Fi or Tailscale.\nConnect to your home Wi-Fi, turn on Tailscale, or join the 'aqualink' setup Wi-Fi.")
+                    }
                 }
-            }, 4500)
+            }, 4000)
         } catch (_: Exception) {
             stopNsd()
-            showOffline("Could not scan local network.\nTap 'Set IP / Tailscale Address' to enter your controller's address.")
+            showOffline("Could not scan local network.\nTap 'Open via Tailscale' or 'Manual Address' to connect.")
         }
     }
 
@@ -373,11 +498,11 @@ class MainActivity : Activity() {
             setText(prefs().getString(KEY_LAN_URL, "") ?: "")
         }
         val remoteLabel = TextView(this).apply {
-            text = "Remote / Tailscale IP (optional)"
+            text = "Tailscale / Remote address (auto: ${magicHost()})"
             setPadding(0, dp(12), 0, 0)
         }
         val remoteInput = EditText(this).apply {
-            hint = "e.g. 100.x.y.z"
+            hint = "Optional — leave blank for automatic MagicDNS (${magicHost()})"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             setText(prefs().getString(KEY_REMOTE_URL, "") ?: "")
         }
@@ -386,8 +511,12 @@ class MainActivity : Activity() {
         layout.addView(remoteLabel)
         layout.addView(remoteInput)
 
+        val appVersion = try {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+        } catch (_: Exception) { "" }
         AlertDialog.Builder(this)
-            .setTitle("AquaLink Connection")
+            .setTitle(if (appVersion.isNotEmpty()) "AquaLink v$appVersion" else "AquaLink Connection")
             .setView(layout)
             .setPositiveButton("Save & Connect") { _, _ ->
                 val lan = normalizeUrl(lanInput.text.toString())

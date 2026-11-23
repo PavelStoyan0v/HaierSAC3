@@ -110,6 +110,7 @@ typedef struct {
     uint8_t public_key[32];
     bool online;
     bool direct_path;           /* true if communicating via direct UDP */
+    bool session_up;            /* true if WireGuard has an active session keypair */
     bool is_exit_node;          /* true if peer advertises 0.0.0.0/0 in AllowedIPs */
     uint16_t derp_region;       /* peer's home DERP region id (from Node.HomeDERP /
                                  * legacy DERP "127.3.3.40:N"); 0 = unknown. When
@@ -249,9 +250,14 @@ struct netif;
 esp_err_t microlink_pin_wg_output_netif(microlink_t *ml, struct netif *upstream);
 
 /**
- * @brief Get number of known peers
+ * @brief Get number of active WireGuard peer slots
  */
 int microlink_get_peer_count(const microlink_t *ml);
+
+/**
+ * @brief Get total number of authorized tailnet peers tracked in the directory
+ */
+int microlink_get_known_peer_count(const microlink_t *ml);
 
 /**
  * @brief Get peer info by index

@@ -280,8 +280,8 @@ microlink_t *microlink_init(const microlink_config_t *config) {
                  (unsigned long long)base_seconds, (long long)wallclock);
     }
 
-    /* Initialize peer NVS cache */
-    ml_peer_nvs_init();
+    /* Peer NVS cache disabled on C3: fresh netmap populates the 64-peer
+     * in-RAM directory directly without consuming ~2 KB RAM or NVS wear. */
 
     /* Initialize HTTP config server (loads NVS peer allowlist + settings) */
     ml->config_httpd = ml_config_httpd_init();
@@ -747,6 +747,10 @@ int microlink_get_peer_count(const microlink_t *ml) {
     return ml ? ml->peer_count : 0;
 }
 
+int microlink_get_known_peer_count(const microlink_t *ml) {
+    return ml ? ml->peer_dir_count : 0;
+}
+
 uint64_t microlink_get_last_derp_heartbeat_ms(const microlink_t *ml) {
     return ml ? ml->derp_last_heartbeat_ms : 0;
 }
@@ -777,6 +781,7 @@ esp_err_t microlink_get_peer_info(const microlink_t *ml, int index, microlink_pe
      * remote device is currently reachable on the tailnet. */
     info->online = p->online && p->active;
     info->direct_path = p->has_direct_path;
+    info->session_up = ml_wg_mgr_peer_session_up(ml, index);
     info->is_exit_node = p->is_exit_node;
     info->derp_region = p->derp_region;
     info->subnet_route_count = p->subnet_route_count;

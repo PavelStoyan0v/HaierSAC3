@@ -1,5 +1,4 @@
 #include "runtime.hpp"
-#include "tailnet_policy.hpp"
 #include "microlink.h"
 #include "esp_heap_caps.h"
 #include "esp_sntp.h"
@@ -16,19 +15,28 @@ portMUX_TYPE lock=portMUX_INITIALIZER_UNLOCKED;
 TailnetStatus view;
 char auth_key[256]{};
 microlink_t *client=nullptr; // Owned only by the manager task.
-uint32_t preferred[4]{};
+
 void publish_peers() {
-    TailnetPeer peers[4]{}; unsigned count=0;
-    for(int i=0;i<microlink_get_peer_count(client) && i<4;++i) {
+    TailnetPeer peers[TailnetStatus::max_slots]{};
+    unsigned count=0;
+    const int n=microlink_get_peer_count(client);
+    for(int i=0;i<n && count<TailnetStatus::max_slots;++i) {
         microlink_peer_info_t info{};
         if(microlink_get_peer_info(client,i,&info)!=ESP_OK) continue;
         microlink_ip_to_str(info.vpn_ip,peers[count].ip);
-        std::snprintf(peers[count].name,sizeof(peers[count].name),"%.63s",info.hostname);
+        const char *dot=std::strchr(info.hostname,'.');
+        const size_t hlen=dot?size_t(dot-info.hostname):std::strlen(info.hostname);
+        std::snprintf(peers[count].name,sizeof(peers[count].name),"%.*s",int(hlen),info.hostname);
         peers[count].online=info.online;
-        for(auto ip:preferred) if(ip && ip==info.vpn_ip) peers[count].preferred=true;
+        peers[count].session_up=info.session_up;
         ++count;
     }
-    portENTER_CRITICAL(&lock); std::memcpy(view.peers,peers,sizeof(peers)); view.peer_count=count; portEXIT_CRITICAL(&lock);
+    const int known=microlink_get_known_peer_count(client);
+    portENTER_CRITICAL(&lock);
+    std::memcpy(view.peers,peers,sizeof(peers));
+    view.peer_count=count;
+    view.known_peers=known>0?unsigned(known):count;
+    portEXIT_CRITICAL(&lock);
 }
 void publish(const char *state, uint32_t ip=0) {
     char address[16]{}; if(ip) microlink_ip_to_str(ip,address);
@@ -59,8 +67,7 @@ void manager(void *) {
             microlink_config_t cfg{};
             cfg.auth_key=auth_key; cfg.device_name=network_hostname();
             cfg.enable_derp=true; cfg.enable_stun=true; cfg.enable_disco=true;
-            cfg.max_peers=4; cfg.derp_tls_verify=true;
-            std::memcpy(cfg.preferred_peer_ips,preferred,sizeof(preferred));
+            cfg.max_peers=TailnetStatus::max_slots; cfg.derp_tls_verify=true;
             client=microlink_init(&cfg);
             if(!client) { publish("initialization_failed"); break; }
             if(microlink_start(client)!=ESP_OK) {
@@ -86,12 +93,6 @@ void manager(void *) {
 TailnetStatus tailnet_status() {
     portENTER_CRITICAL(&lock); const auto copy=view; portEXIT_CRITICAL(&lock); return copy;
 }
-bool tailnet_save_peers(const uint32_t peers[4]) {
-    if(!tailnet_policy::valid(peers)) return false;
-    nvs_handle_t h; if(nvs_open("tailnet",NVS_READWRITE,&h)!=ESP_OK) return false;
-    const bool ok=nvs_set_blob(h,"preferred",peers,16)==ESP_OK && nvs_commit(h)==ESP_OK;
-    nvs_close(h); return ok;
-}
 bool tailnet_save(bool enabled,const char *key,bool forget) {
     if(!key || std::strlen(key)>=sizeof(auth_key) || (forget && enabled)) return false;
     if(key[0] && (std::strncmp(key,"tskey-auth-",11)!=0 || std::strlen(key)<20)) return false;
@@ -111,15 +112,11 @@ void tailnet_start() {
     uint8_t enabled=0,forget=0; nvs_handle_t h;
     if(nvs_open("tailnet",NVS_READWRITE,&h)==ESP_OK) {
         nvs_get_u8(h,"enabled",&enabled); nvs_get_u8(h,"forget",&forget);
-        size_t preferred_size=sizeof(preferred);
-        if(nvs_get_blob(h,"preferred",preferred,&preferred_size)!=ESP_OK || preferred_size!=sizeof(preferred) || !tailnet_policy::valid(preferred))
-            std::memset(preferred,0,sizeof(preferred));
         size_t size=sizeof(auth_key); nvs_get_str(h,"auth_key",auth_key,&size);
-        if(forget && microlink_factory_reset()==ESP_OK) { nvs_erase_key(h,"forget"); nvs_erase_key(h,"preferred"); std::memset(preferred,0,sizeof(preferred)); nvs_commit(h); }
+        if(forget && microlink_factory_reset()==ESP_OK) { nvs_erase_key(h,"forget"); nvs_erase_key(h,"preferred"); nvs_commit(h); }
         nvs_close(h);
     }
     view.enabled=enabled!=0; view.has_key=auth_key[0]!=0;
-    std::memcpy(view.preferred,preferred,sizeof(preferred));
     publish(view.enabled?"starting":"disabled");
     if(view.enabled && view.has_key && xTaskCreate(manager,"tailnet",4096,nullptr,2,nullptr)!=pdPASS)
         publish("insufficient_memory");

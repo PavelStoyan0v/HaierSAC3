@@ -23,15 +23,15 @@ struct BusTrace {
 };
 void bus_trace(BusTrace &);
 void bus_start();
-struct TailnetPeer { char ip[16]{},name[64]{}; bool online=false,preferred=false; };
+struct TailnetPeer { char ip[16]{},name[32]{}; bool online=false,session_up=false; };
 struct TailnetStatus {
+    static constexpr unsigned max_slots=8;
     bool enabled=false, has_key=false; char state[32]{}, ip[16]{};
-    uint32_t preferred[4]{}; TailnetPeer peers[4]{}; unsigned peer_count=0;
+    TailnetPeer peers[max_slots]{}; unsigned peer_count=0, known_peers=0;
 };
 void tailnet_start();
 TailnetStatus tailnet_status();
 bool tailnet_save(bool enabled, const char *key, bool forget);
-bool tailnet_save_peers(const uint32_t peers[4]);
 View bus_view();
 size_t bus_stack_free_bytes();
 bool bus_command(haier::Kind, int16_t);

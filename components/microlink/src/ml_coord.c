@@ -2038,22 +2038,18 @@ static void parse_peers_from_map_response(microlink_t *ml, cJSON *root) {
                  update->endpoint_count, update->is_exit_node);
 
         /* Send to wg_mgr task via queue */
-        if (xQueueSend(ml->peer_update_queue, &update, pdMS_TO_TICKS(100)) != pdTRUE) {
+        if (xQueueSend(ml->peer_update_queue, &update, pdMS_TO_TICKS(500)) != pdTRUE) {
             ESP_LOGW(TAG, "Peer update queue full, dropping %s", update->hostname);
             free(update);
         }
     }
 
-    /* #32 sweep: any table entry whose nodekey is absent from an
-     * authoritative list gets queued for removal. This is what makes ACL
-     * revocation (and any other silent omission — e.g. NVS-cached peers
-     * from a previous control plane) actually reach the device. Queued
-     * AFTER the adds above, so listed peers are updated first and only
-     * true leftovers are removed. */
+    /* #32 sweep: any active slot or directory entry whose nodekey is absent
+     * from an authoritative list gets queued for removal. */
     if (authoritative) {
         int swept = 0;
-        for (int i = 0; i < ML_MAX_PEERS; i++) {
-            if (!ml->peers[i].active) continue;
+        for (int i = 0; i < ML_PEER_DIR_MAX; i++) {
+            if (!ml->peer_dir[i].active) continue;
 
             bool present = false;
             cJSON *pj;
@@ -2064,7 +2060,7 @@ static void parse_peers_from_map_response(microlink_t *ml, cJSON *root) {
                 if (strncmp(hex, "nodekey:", 8) == 0) hex += 8;
                 uint8_t key[32];
                 if (hex_to_bytes(hex, key, 32) != 32) continue;
-                if (memcmp(key, ml->peers[i].public_key, 32) == 0) {
+                if (memcmp(key, ml->peer_dir[i].public_key, 32) == 0) {
                     present = true;
                     break;
                 }
@@ -2074,10 +2070,10 @@ static void parse_peers_from_map_response(microlink_t *ml, cJSON *root) {
             ml_peer_update_t *rm = ml_psram_calloc(1, sizeof(ml_peer_update_t));
             if (!rm) continue;
             rm->action = ML_PEER_REMOVE;
-            memcpy(rm->public_key, ml->peers[i].public_key, 32);
+            memcpy(rm->public_key, ml->peer_dir[i].public_key, 32);
             ESP_LOGI(TAG, "Peer sweep: %s not in authoritative netmap — removing",
-                     ml->peers[i].hostname);
-            if (xQueueSend(ml->peer_update_queue, &rm, pdMS_TO_TICKS(100)) != pdTRUE) {
+                     ml->peer_dir[i].hostname);
+            if (xQueueSend(ml->peer_update_queue, &rm, pdMS_TO_TICKS(500)) != pdTRUE) {
                 free(rm);
             } else {
                 swept++;
@@ -2334,11 +2330,6 @@ static void derp_map_add_region(microlink_t *ml, cJSON *region_obj) {
                 strncpy(n->ipv4, ip4->valuestring, sizeof(n->ipv4) - 1);
             }
 
-            cJSON *ip6 = cJSON_GetObjectItem(node_obj, "IPv6");
-            if (ip6 && ip6->valuestring) {
-                strncpy(n->ipv6, ip6->valuestring, sizeof(n->ipv6) - 1);
-            }
-
             cJSON *sp = cJSON_GetObjectItem(node_obj, "STUNPort");
             if (sp) n->stun_port = (uint16_t)sp->valuedouble;
 
@@ -2356,10 +2347,9 @@ static void derp_map_add_region(microlink_t *ml, cJSON *region_obj) {
              r->region_id, r->code, r->node_count,
              r->avoid ? " [avoid]" : "");
     for (int ni = 0; ni < r->node_count; ni++) {
-        ESP_LOGI(TAG, "    node: %s (v4=%s v6=%s stun=%d derp=%d%s)",
+        ESP_LOGI(TAG, "    node: %s (v4=%s stun=%d derp=%d%s)",
                  r->nodes[ni].hostname,
                  r->nodes[ni].ipv4[0] ? r->nodes[ni].ipv4 : "-",
-                 r->nodes[ni].ipv6[0] ? r->nodes[ni].ipv6 : "-",
                  r->nodes[ni].stun_port ? r->nodes[ni].stun_port : 3478,
                  r->nodes[ni].derp_port ? r->nodes[ni].derp_port : 443,
                  r->nodes[ni].stun_only ? " stun-only" : "");
@@ -2625,20 +2615,20 @@ static void map_sliced_peers(microlink_t *ml) {
 
     if (authoritative && keys_complete) {
         int swept = 0;
-        for (int i = 0; i < ML_MAX_PEERS; i++) {
-            if (!ml->peers[i].active) continue;
+        for (int i = 0; i < ML_PEER_DIR_MAX; i++) {
+            if (!ml->peer_dir[i].active) continue;
             bool present = false;
             for (int j = 0; j < key_count && !present; j++) {
-                present = memcmp(keys + (size_t)j * 32, ml->peers[i].public_key, 32) == 0;
+                present = memcmp(keys + (size_t)j * 32, ml->peer_dir[i].public_key, 32) == 0;
             }
             if (present) continue;
             ml_peer_update_t *rm = ml_psram_calloc(1, sizeof(ml_peer_update_t));
             if (!rm) continue;
             rm->action = ML_PEER_REMOVE;
-            memcpy(rm->public_key, ml->peers[i].public_key, 32);
+            memcpy(rm->public_key, ml->peer_dir[i].public_key, 32);
             ESP_LOGI(TAG, "Peer sweep: %s not in authoritative netmap — removing",
-                     ml->peers[i].hostname);
-            if (xQueueSend(ml->peer_update_queue, &rm, pdMS_TO_TICKS(100)) != pdTRUE) {
+                     ml->peer_dir[i].hostname);
+            if (xQueueSend(ml->peer_update_queue, &rm, pdMS_TO_TICKS(500)) != pdTRUE) {
                 free(rm);
             } else {
                 swept++;

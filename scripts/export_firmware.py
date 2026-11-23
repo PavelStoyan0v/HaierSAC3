@@ -2,6 +2,7 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -10,6 +11,12 @@ import zipfile
 
 BUDGET=1677721
 SLOT_SIZE=0x1f0000
+
+def read_version(root):
+    text=(root/'CMakeLists.txt').read_text(encoding='utf-8')
+    m=re.search(r'set\(\s*PROJECT_VER\s+"([^"]+)"\s*\)',text)
+    if not m: raise ValueError('Could not read PROJECT_VER from CMakeLists.txt')
+    return m.group(1)
 
 def validate_image(data):
     if not 288<=len(data)<=BUDGET:
@@ -22,13 +29,24 @@ def validate_image(data):
         raise ValueError('Application SHA256 mismatch')
 
 def export(root):
+    version=read_version(root)
     build=root/'build'; image=build/'HaierSAC3.bin'; data=image.read_bytes(); validate_image(data)
-    target=root/'dist'/'haier-c3-supermini-1.3.2'; target.mkdir(parents=True,exist_ok=True)
+    embedded_ver=data[48:80].split(b'\0',1)[0].decode('ascii',errors='replace')
+    if embedded_ver!=version:
+        raise ValueError(f'Image version {embedded_ver!r} does not match CMakeLists.txt PROJECT_VER {version!r}')
+    app_name=f'HaierSAC3-{version}.bin'
+    usb_name=f'HaierSAC3-usb-{version}.bin'
+    manifest_name=f'manifest-{version}.json'
+    sums_name=f'SHA256SUMS-{version}.txt'
+    target=root/'dist'/f'haier-c3-supermini-{version}'
+    if target.exists(): shutil.rmtree(target)
+    target.mkdir(parents=True,exist_ok=True)
     flash=json.loads((build/'flasher_args.json').read_text())
     files={}
     for offset,name in flash['flash_files'].items():
         source=build/name
-        shutil.copyfile(source,target/source.name); files[offset]=source.name
+        dest_name=app_name if source.name=='HaierSAC3.bin' else source.name
+        shutil.copyfile(source,target/dest_name); files[offset]=dest_name
     shutil.copyfile(root/'toolchain.lock.json',target/'toolchain.lock.json')
     shutil.copyfile(root/'dependencies.lock',target/'dependencies.lock')
     for source,name in [('NOTICE.md','NOTICE.md'),
@@ -40,24 +58,25 @@ def export(root):
     for name in ['README.md','CHANGELOG.md','docs/USER_MANUAL.md','docs/QUICKSTART.md','docs/HARDWARE.md','docs/VALIDATION.md','docs/API.md','docs/openapi.json','docs/TAILSCALE.md','docs/manual/aqualink-setup-qr.png','scripts/device_api.py']:
         shutil.copyfile(root/name,target/Path(name).name)
     if (build/'size-report.txt').exists(): shutil.copyfile(build/'size-report.txt',target/'size-report.txt')
-    command=[sys.executable,'-m','esptool','--chip','esp32c3','merge_bin','-o',str(target/'HaierSAC3-usb.bin')]
+    command=[sys.executable,'-m','esptool','--chip','esp32c3','merge_bin','-o',str(target/usb_name)]
     for offset,name in files.items(): command += [offset,str(target/name)]
     subprocess.run(command,check=True)
     settings=flash['flash_settings']
     args=['--chip','esp32c3','--port','COM13','write_flash','--flash_size','4MB','--flash_mode',settings['flash_mode'],'--flash_freq',settings['flash_freq']]
     for offset,name in files.items(): args += [offset,name]
     (target/'flash_args.txt').write_text(' '.join(args)+'\n')
-    manifest={'project':'HaierSAC3','product':'Haier AquaLink','version':'1.3.2','chip':'esp32c3','board':'ESP32-C3 SuperMini',
+    manifest={'project':'HaierSAC3','product':'Haier AquaLink','version':version,'chip':'esp32c3','board':'ESP32-C3 SuperMini',
         'hostname':'aqualink','setup_ssid':'aqualink','setup_auth':'WPA2',
         'uart_rx_gpio':4,'uart_tx_gpio':5,'relay_gpio':3,
         'tailscale':'experimental-native-microlink','microlink_source_revision':'0a34e85f1a0483e8bf4cb9951dbf1ac531f9fcf0',
+        'app_file':app_name,'usb_file':usb_name,
         'flash_bytes':0x400000,'app_bytes':len(data),
         'release_budget_bytes':BUDGET,'slot_bytes':SLOT_SIZE,'slot_headroom_bytes':SLOT_SIZE-len(data),'flash_files':files,
         'source_commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip() if (root/'.git'/'HEAD').exists() and subprocess.run(['git','rev-parse','--verify','HEAD'],cwd=root,capture_output=True).returncode==0 else 'uncommitted'}
-    (target/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
-    entries=sorted(p for p in target.iterdir() if p.is_file() and p.name!='SHA256SUMS')
-    (target/'SHA256SUMS').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in entries))
-    archive=root/'dist'/'haier-c3-supermini-1.3.2.zip'
+    (target/manifest_name).write_text(json.dumps(manifest,indent=2)+'\n')
+    entries=sorted(p for p in target.iterdir() if p.is_file() and p.name!=sums_name)
+    (target/sums_name).write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in entries))
+    archive=root/'dist'/f'haier-c3-supermini-{version}.zip'
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as z:
         for p in sorted(target.iterdir()): z.write(p,p.name)
     print(json.dumps(manifest,indent=2)); print(archive)

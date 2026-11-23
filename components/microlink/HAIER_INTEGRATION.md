@@ -9,17 +9,23 @@ MIT licenses and wireguard-lwip's BSD license are retained in this directory.
 
 Local changes: native-IDF include handling, bounded small-device queues,
 local-only TCP/80 tunnel ingress, no global cJSON allocator replacement on C3.
-Peer admission fills four places from the fresh netmap, preferring online
-peers. Four saved user choices override automatic admission even while offline;
-automatic peers cannot evict chosen peers. Historical peers are not preloaded.
-Liveness changes request a rate-limited map refresh to reconsider automatic
-places. Dynamic ESP-IDF TLS buffers reduce idle VPN memory consumption.
+A compact in-RAM directory tracks up to 64 authorized tailnet peers from the
+fresh netmap (including PeersChanged/PeersRemoved/PeersChangedPatch deltas and
+authoritative sweeps), while 8 active WireGuard slots serve simultaneous
+sessions. Any authorized directory peer that sends a DISCO packet or a valid
+WireGuard handshake initiation (via DERP or direct UDP) is promoted on demand
+into an active WireGuard slot, evicting offline/idle slots first and then the
+least-recently-active session. Unused DERP IPv6/redundant node storage and NVS
+peer caching are trimmed so the larger directory and 8 slots stay within the
+same C3 DRAM footprint. Dynamic ESP-IDF TLS buffers reduce idle VPN memory
+consumption.
 Auth keys are supplied at runtime by the Haier settings API, not Kconfig.
 Cellular, upstream configuration HTTP server, exit routing and forwarding are
 disabled. The existing authenticated Haier HTTP server binds to the WG netif.
 
 The upstream client does not enforce Tailscale PacketFilters. This integration
 must not advertise ACL/grant parity with the official client. Use a dedicated
-small tailnet of trusted peers and enable the device password. Four simultaneous
-WireGuard peers are supported. Treat this C3 integration as experimental until
-enrollment, DERP/direct paths, recovery and long-running bus timing are tested.
+small tailnet of trusted peers and enable the device password. Up to 64 tailnet
+peers are tracked with 8 simultaneous active WireGuard sessions promoted on
+demand. Treat this C3 integration as experimental until enrollment, DERP/direct
+paths, recovery and long-running bus timing are tested.

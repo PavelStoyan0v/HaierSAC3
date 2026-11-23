@@ -91,7 +91,7 @@ extern "C" {
 #define ML_WG_RX_QUEUE_DEPTH    8
 #define ML_STUN_RX_QUEUE_DEPTH  4
 #define ML_COORD_CMD_QUEUE_DEPTH 4
-#define ML_PEER_UPDATE_QUEUE_DEPTH 16
+#define ML_PEER_UPDATE_QUEUE_DEPTH 32
 
 /* Protocol limits */
 #define ML_MAX_PEERS            CONFIG_ML_MAX_PEERS
@@ -399,7 +399,32 @@ typedef struct {
      * normally carry only NodeID (Key is only sent on key rotation). 0 means
      * we have not seen an ID for this peer yet. */
     uint64_t node_id;
+
+    /* On-demand promotion timestamp (ml_get_time_ms), 0 for passive netmap fills. */
+    uint64_t last_promoted_ms;
 } ml_peer_t;
+
+/* Compact tailnet peer directory (owned by wg_mgr, read by coord sweep).
+ * Holds up to 64 authorized peers (~7 KB total) so any peer on the tailnet
+ * can be promoted on-demand into an active WireGuard slot on its first packet. */
+#define ML_PEER_DIR_MAX         64
+#define ML_PEER_DIR_ENDPOINTS   2
+
+typedef struct {
+    uint64_t node_id;
+    uint32_t vpn_ip;
+    uint8_t public_key[32];
+    uint8_t disco_key[32];
+    char hostname[24];
+    struct {
+        uint32_t ip;
+        uint16_t port;
+    } endpoints[ML_PEER_DIR_ENDPOINTS];
+    uint8_t endpoint_count;
+    uint16_t derp_region;
+    bool active;
+    bool online;
+} ml_peer_dir_entry_t;
 
 /* ============================================================================
  * DERP Map Types (parsed from MapResponse, used by coord + STUN)
@@ -410,12 +435,11 @@ typedef struct {
 #define ML_H2_MAX_FRAME_LEN     32768
 
 #define ML_MAX_DERP_REGIONS     32
-#define ML_MAX_DERP_NODES       4
+#define ML_MAX_DERP_NODES       2
 
 typedef struct {
     char hostname[64];
     char ipv4[16];
-    char ipv6[46];
     uint16_t stun_port;     /* 0 = default 3478 */
     uint16_t derp_port;     /* 0 = default 443 */
     bool stun_only;         /* true if node only serves STUN, not DERP */
@@ -572,6 +596,10 @@ struct microlink_s {
     /* Peers (owned exclusively by wg_mgr task) */
     ml_peer_t peers[ML_MAX_PEERS];
     int peer_count;
+
+    /* Authorized tailnet directory for on-demand peer promotion */
+    ml_peer_dir_entry_t peer_dir[ML_PEER_DIR_MAX];
+    volatile int peer_dir_count;
 
     /* STUN results (written by coord, read by coord only) */
     uint32_t stun_public_ip;
@@ -770,6 +798,7 @@ void ml_wg_mgr_task(void *arg);
 void ml_wg_mgr_send_cmm(microlink_t *ml, uint32_t peer_vpn_ip);
 esp_err_t ml_wg_mgr_trigger_handshake(microlink_t *ml, uint32_t dest_vpn_ip);
 bool ml_wg_mgr_peer_is_up(microlink_t *ml, uint32_t vpn_ip);
+bool ml_wg_mgr_peer_session_up(const microlink_t *ml, int peer_idx);
 
 /* ml_stun.c */
 esp_err_t ml_stun_resolve_servers(microlink_t *ml);

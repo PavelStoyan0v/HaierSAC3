@@ -2,6 +2,14 @@
 
 All notable changes to **Haier AquaLink** (`HaierSAC3`) are documented here.
 
+## [1.4.0] - 2026-11-23
+
+### Improved
+- **Zero-config Tailscale (up to 64 peers, 8 simultaneous tunnels)**: Replaced the manual 4-slot preferred-device limit and control-plane reconnect refresh with a compact 64-peer in-RAM tailnet directory and 8 active WireGuard slots (`CONFIG_ML_MAX_PEERS=8`). Any authorized tailnet device sending a DISCO or WireGuard handshake packet (via DERP or direct UDP) is promoted on demand on the first packet, evicting offline/idle slots first and then the least-recently-active session (LRU). Reclaimed ~13.2 KB of unused DERP IPv6/redundant node storage and disabled NVS peer cache RAM so net memory usage stays slightly below `1.3.2`.
+- **Cleaner Tailscale Settings UI**: Removed the manual 4-IP preferred-device form; Settings now shows both `http://aqualink` and `http://100.x.y.z` with a live read-only summary of known tailnet devices and active tunnels.
+- **Automatic Tailscale discovery in Android app (`HaierAquaLink-1.4.0.apk`)**: Automatically probes MagicDNS (`http://aqualink` or the auto-learned controller hostname) with VPN/Wi-Fi transport detection, fast parallel local LAN probing at home, and automatic cold-tunnel retry on mobile data.
+- **Versioned release artifacts**: Embedded version in all release filenames (`HaierSAC3-1.4.0.bin`, `HaierSAC3-usb-1.4.0.bin`, `HaierAquaLink-1.4.0.apk`, `manifest-1.4.0.json`, `SHA256SUMS-1.4.0.txt`, `haier-c3-supermini-1.4.0.zip`) with automatic version cross-checking against `CMakeLists.txt`.
+
 ## [1.3.2] - 2026-11-23
 
 ### Improved

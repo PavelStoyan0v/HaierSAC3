@@ -624,6 +624,10 @@ struct wireguard_peer *wireguard_process_initiation_message(struct wireguard_dev
 			wireguard_mix_hash(hash, msg->enc_static, sizeof(msg->enc_static));
 
 			peer = peer_lookup_by_pubkey(device, s);
+			if (!peer && device->unknown_peer_fn) {
+				device->unknown_peer_fn(s, device->unknown_peer_ctx);
+				peer = peer_lookup_by_pubkey(device, s);
+			}
 			if (peer) {
 				handshake = &peer->handshake;
 

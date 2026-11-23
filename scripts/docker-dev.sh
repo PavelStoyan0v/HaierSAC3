@@ -59,8 +59,10 @@ case "$cmd" in
         ;;
     android-build)
         ensure_android_image
+        ver="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' "$ROOT_DIR/android/app/build.gradle.kts" | head -n1)"
+        ver="${ver:-dev}"
         docker run --rm -v "$ROOT_DIR:/workspace" -w /workspace/android "$ANDROID_IMAGE" \
-            bash -lc "gradle assembleRelease --no-daemon && mkdir -p /workspace/dist && cp app/build/outputs/apk/release/app-release.apk /workspace/dist/HaierAquaLink.apk && ls -lh /workspace/dist/HaierAquaLink.apk"
+            bash -lc "gradle assembleRelease --no-daemon && mkdir -p /workspace/dist && cp app/build/outputs/apk/release/app-release.apk /workspace/dist/HaierAquaLink-${ver}.apk && ls -lh /workspace/dist/HaierAquaLink-${ver}.apk"
         ;;
     shell)
         ensure_image

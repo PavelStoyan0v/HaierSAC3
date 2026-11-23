@@ -27,41 +27,30 @@ Local access continues when internet/Tailscale is unavailable.
 
 ## Experimental C3 limits
 
-### Four device slots (1.2.0)
+### Automatic on-demand peers (up to 64 tailnet devices, 8 simultaneous tunnels)
 
-After enrollment, **Settings → Tailscale devices** explains the four-slot limit
-and lists the current occupants. Optional preferred-device fields accept the
-phone/computer's Tailscale IPv4 address, available in the Tailscale app. Select
-up to four distinct devices; do not enter the controller's own IP. Choices are
-saved in NVS and take priority even while the selected device is offline.
-Unchosen places fill automatically: online peers replace automatic offline
-peers, while offline peers fill otherwise unused places. If the tailnet has
-four or fewer visible peers, all can be admitted without manual selections.
-The four slots exclude the controller itself.
+The controller tracks up to **64 authorized peers** from your tailnet netmap in
+a compact in-RAM directory (~7 KB) and maintains up to **8 simultaneous active
+WireGuard sessions**. No manual device slot selection is required:
 
-Saving preferences restarts the controller and re-evaluates the current netmap.
-Blank fields restore automatic behavior. Forgetting enrollment clears choices.
-Changes to automatic peers' liveness trigger a rate-limited control-map refresh
-so unused places can be reconsidered without retaining all session state in RAM.
-Selected devices absent from the authorized netmap cannot be admitted; another
-automatic device can use the place until that selection becomes available.
+- When any authorized device on your tailnet opens `http://aqualink` (MagicDNS)
+  or `http://100.x.y.z`, its incoming DISCO or WireGuard handshake packet
+  automatically promotes it into an active WireGuard slot on the spot.
+- If all 8 WireGuard slots are occupied, the controller evicts offline or idle
+  peers (such as always-on servers that are not talking to AquaLink) first, and
+  otherwise recycles the least-recently-active session (LRU).
+- Revoked or removed tailnet peers are swept from both the directory and active
+  slots automatically.
 
-Authenticated LAN-only `POST /api/settings/tailscale/peers` accepts:
-
-```json
-{"preferred_peers":["100.66.97.119","","",""]}
-```
-
-An empty list resets all choices. `/api/status.tailscale` adds `slot_limit`,
-`preferred_peers`, and `peer_slots` (name/IP/online/preferred). Preferences
-control admission, not full tailnet ACL enforcement.
+`/api/status.tailscale` reports `slot_limit` (8), `known_peers` (total tracked
+directory peers), and `peer_slots` (`name`, `ip`, `online`, `session_up`).
 
 This is not the official Tailscale client. The integration uses Csontikka's
-no-PSRAM fork of MicroLink with four simultaneous WireGuard peer slots, bounded
-queues and streaming netmap parsing. Use a small tailnet. There is no subnet
-routing, exit node, IPv6 service or forwarding. Decrypted tunnel ingress accepts
-only unfragmented IPv4 TCP packets addressed to the ESP itself on port 80.
-Ordinary ICMP ping is not supported by this ingress policy.
+no-PSRAM fork of MicroLink with 8 simultaneous WireGuard peer slots, a 64-peer
+on-demand directory, bounded queues and streaming netmap parsing. There is no
+subnet routing, exit node, IPv6 service or forwarding. Decrypted tunnel ingress
+accepts only unfragmented IPv4 TCP packets addressed to the ESP itself on port
+80. Ordinary ICMP ping is not supported by this ingress policy.
 
 **Upstream does not enforce Tailscale PacketFilters. Do not rely on grants/ACLs
 as the ESP's authorization boundary.** Use a dedicated tailnet of trusted peers

@@ -41,19 +41,7 @@ extern void wireguardif_network_rx(void *arg, struct udp_pcb *pcb,
                                     struct pbuf *p, const ip_addr_t *addr, u16_t port);
 
 static const char *TAG = "ml_wg_mgr";
-static void haier_refresh_candidates(microlink_t *ml) {
-    static uint64_t next_refresh=0;
-    const uint64_t now=ml_get_time_ms();
-    if(now<next_refresh) return;
-    ml_coord_cmd_t cmd=ML_CMD_FORCE_RECONNECT;
-    if(xQueueSend(ml->coord_cmd_queue,&cmd,0)==pdTRUE) next_refresh=now+30000;
-}
-static bool haier_preferred(microlink_t *ml,uint32_t ip) {
-    if(!ip) return false;
-    if(ip==ml->config.priority_peer_ip) return true;
-    for(int i=0;i<4;++i) if(ip==ml->config.preferred_peer_ips[i]) return true;
-    return false;
-}
+static void wg_unknown_peer_cb(const uint8_t *peer_public_key, void *ctx);
 static err_t haier_vpn_input(struct pbuf *p,struct netif *netif) {
     uint8_t headers[80];
     const size_t n=pbuf_copy_partial(p,headers,sizeof(headers),0);
@@ -511,6 +499,7 @@ static esp_err_t wg_init_interface(microlink_t *ml) {
     /* Register output callbacks for magicsock mode */
     wireguardif_set_derp_output(netif, wg_derp_output_cb, ml);
     wireguardif_set_udp_output(netif, wg_udp_output_cb, ml);
+    wireguardif_set_unknown_peer_cb(netif, wg_unknown_peer_cb, ml);
 
     /* On cellular AT socket bridge, force all WG output through DERP relay.
      * AT sockets are TCP-only, so direct UDP is impossible.
@@ -757,174 +746,356 @@ static void wg_register_peer(microlink_t *ml, ml_peer_t *p) {
         }
     }
 }
-static int add_peer(microlink_t *ml, const ml_peer_update_t *update) {
-    /* Peer allowlist filter: don't waste WG slots on non-allowed peers.
-     * Still process updates for existing peers (they may become allowed later). */
-    if (!ml_config_peer_is_allowed(ml->config_httpd, update->vpn_ip)) {
-        return -1;  /* Silently skip — peer not in allowlist */
+/* ============================================================================
+ * Compact Tailnet Directory + On-Demand LRU Peer Promotion
+ * ========================================================================== */
+
+bool ml_wg_mgr_peer_session_up(const microlink_t *ml, int peer_idx) {
+    if (!ml || !ml->wg_netif || peer_idx < 0 || peer_idx >= ML_MAX_PEERS) return false;
+    const ml_peer_t *p = &ml->peers[peer_idx];
+    if (!p->active || p->wg_peer_index < 0 || p->wg_peer_index >= WIREGUARD_MAX_PEERS) return false;
+    struct netif *netif = (struct netif *)ml->wg_netif;
+    struct wireguard_device *dev = (struct wireguard_device *)netif->state;
+    if (!dev) return false;
+    const struct wireguard_peer *wp = &dev->peers[p->wg_peer_index];
+    return wp->valid && (wp->curr_keypair.valid || wp->prev_keypair.valid);
+}
+
+static void dir_copy_short_hostname(char *dst, size_t dst_size, const char *src) {
+    if (!dst || dst_size == 0) return;
+    if (!src || !src[0]) { dst[0] = '\0'; return; }
+    const char *dot = strchr(src, '.');
+    size_t n = dot ? (size_t)(dot - src) : strlen(src);
+    if (n >= dst_size) n = dst_size - 1;
+    memcpy(dst, src, n);
+    dst[n] = '\0';
+}
+
+static void dir_recount(microlink_t *ml) {
+    int count = 0;
+    for (int i = 0; i < ML_PEER_DIR_MAX; i++) {
+        if (ml->peer_dir[i].active) count++;
     }
+    ml->peer_dir_count = count;
+}
 
-    /* Check if peer already exists */
-    int idx = find_peer_by_key(ml, update->public_key);
-    if (idx >= 0) {
-        ESP_LOGI(TAG, "Updating existing peer %s (idx=%d)", update->hostname, idx);
-    } else {
-        /* Find free slot */
-        idx = -1;
-        for (int i = 0; i < ML_MAX_PEERS; i++) {
-            if (!ml->peers[i].active) {
-                idx = i;
-                break;
-            }
-        }
-
-        /* Peer table full — evict LRU non-priority peer if incoming peer is priority */
-        if (idx < 0) {
-            const bool priority=haier_preferred(ml,update->vpn_ip);
-            ml_haier_slot slots[ML_MAX_PEERS];
-            for (int i = 0; i < ML_MAX_PEERS; i++) {
-                uint64_t last_activity = ml->peers[i].last_send_ms;
-                if (ml->peers[i].last_pong_recv_ms > last_activity)
-                    last_activity = ml->peers[i].last_pong_recv_ms;
-                slots[i]=(ml_haier_slot){ml->peers[i].active,ml->peers[i].online,
-                    haier_preferred(ml,ml->peers[i].vpn_ip),last_activity};
-            }
-            const int evict_idx=ml_haier_victim(slots,ML_MAX_PEERS,
-                update->has_online && update->online,priority);
-            if (evict_idx >= 0) {
-                char evict_ip[16];
-                microlink_ip_to_str(ml->peers[evict_idx].vpn_ip, evict_ip);
-                ESP_LOGW(TAG, "Replacing offline/priority-eligible peer %s (%s) with %s",
-                         ml->peers[evict_idx].hostname, evict_ip, update->hostname);
-                if (ml->peers[evict_idx].wg_peer_index >= 0 && ml->wg_netif) {
-                    wireguardif_remove_peer((struct netif *)ml->wg_netif,
-                                            ml->peers[evict_idx].wg_peer_index);
-                }
-                ml->peers[evict_idx].active = false;
-                idx = evict_idx;
-            }
-        }
-
-        if (idx < 0) {
-            ESP_LOGW(TAG, "Peer table full (%d slots), cannot add %s",
-                     ML_MAX_PEERS, update->hostname);
-            return -1;
-        }
-        if (idx >= ml->peer_count) {
-            ml->peer_count = idx + 1;
+static int dir_find_by_key(const microlink_t *ml, const uint8_t *pubkey) {
+    for (int i = 0; i < ML_PEER_DIR_MAX; i++) {
+        if (ml->peer_dir[i].active && memcmp(ml->peer_dir[i].public_key, pubkey, 32) == 0) {
+            return i;
         }
     }
+    return -1;
+}
+
+static int dir_find_by_disco_key(const microlink_t *ml, const uint8_t *disco_key) {
+    for (int i = 0; i < ML_PEER_DIR_MAX; i++) {
+        if (ml->peer_dir[i].active && memcmp(ml->peer_dir[i].disco_key, disco_key, 32) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static int dir_find_by_node_id(const microlink_t *ml, uint64_t node_id) {
+    if (node_id == 0) return -1;
+    for (int i = 0; i < ML_PEER_DIR_MAX; i++) {
+        if (ml->peer_dir[i].active && ml->peer_dir[i].node_id == node_id) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static int dir_upsert(microlink_t *ml, const ml_peer_update_t *update) {
+    int idx = dir_find_by_key(ml, update->public_key);
+    if (idx < 0 && update->has_node_id) {
+        idx = dir_find_by_node_id(ml, update->node_id);
+    }
+    if (idx < 0) {
+        for (int i = 0; i < ML_PEER_DIR_MAX; i++) {
+            if (!ml->peer_dir[i].active) { idx = i; break; }
+        }
+    }
+    if (idx < 0) {
+        /* Directory full (>64 peers): replace an offline entry not holding a WG slot. */
+        for (int i = 0; i < ML_PEER_DIR_MAX; i++) {
+            if (!ml->peer_dir[i].online && find_peer_by_key(ml, ml->peer_dir[i].public_key) < 0) {
+                idx = i; break;
+            }
+        }
+    }
+    if (idx < 0) {
+        for (int i = 0; i < ML_PEER_DIR_MAX; i++) {
+            if (find_peer_by_key(ml, ml->peer_dir[i].public_key) < 0) {
+                idx = i; break;
+            }
+        }
+    }
+    if (idx < 0) return -1;
+
+    ml_peer_dir_entry_t *d = &ml->peer_dir[idx];
+    const bool is_new = !d->active;
+    if (is_new) memset(d, 0, sizeof(*d));
+    d->active = true;
+    d->vpn_ip = update->vpn_ip;
+    memcpy(d->public_key, update->public_key, 32);
+    memcpy(d->disco_key, update->disco_key, 32);
+    if (update->hostname[0]) {
+        dir_copy_short_hostname(d->hostname, sizeof(d->hostname), update->hostname);
+    }
+    if (update->derp_region > 0) d->derp_region = update->derp_region;
+    if (update->has_node_id) d->node_id = update->node_id;
+    d->online = update->has_online ? update->online : (is_new ? true : d->online);
+    if (update->endpoint_count > 0) {
+        uint8_t ep_n = 0;
+        for (int i = 0; i < update->endpoint_count && ep_n < ML_PEER_DIR_ENDPOINTS; i++) {
+            if (!update->endpoints[i].is_ipv6 && update->endpoints[i].ip != 0) {
+                d->endpoints[ep_n].ip = update->endpoints[i].ip;
+                d->endpoints[ep_n].port = update->endpoints[i].port;
+                ep_n++;
+            }
+        }
+        d->endpoint_count = ep_n;
+    }
+    dir_recount(ml);
+    return idx;
+}
+
+static uint64_t peer_slot_activity(const microlink_t *ml, int idx, uint64_t now_ms, bool *session_up_out) {
+    const ml_peer_t *p = &ml->peers[idx];
+    uint64_t last_activity = p->last_send_ms;
+    if (p->last_pong_recv_ms > last_activity) last_activity = p->last_pong_recv_ms;
+    if (p->last_promoted_ms > last_activity) last_activity = p->last_promoted_ms;
+    bool session_up = false;
+    if (ml->wg_netif && p->wg_peer_index >= 0 && p->wg_peer_index < WIREGUARD_MAX_PEERS) {
+        struct wireguard_device *dev = (struct wireguard_device *)((struct netif *)ml->wg_netif)->state;
+        if (dev) {
+            const struct wireguard_peer *wp = &dev->peers[p->wg_peer_index];
+            session_up = wp->valid && (wp->curr_keypair.valid || wp->prev_keypair.valid);
+            uint32_t now_wg = wireguard_sys_now();
+            uint32_t wg_ts = wp->last_rx;
+            if (wp->last_tx && (!wg_ts || (int32_t)(wp->last_tx - wg_ts) > 0)) wg_ts = wp->last_tx;
+            if (wg_ts) {
+                uint32_t age = now_wg - wg_ts;
+                if (age > 0x7FFFFFFFu) age = 0;
+                uint64_t approx_ms = (now_ms > age) ? (now_ms - age) : 0;
+                if (approx_ms > last_activity) last_activity = approx_ms;
+            }
+        }
+    }
+    if (session_up_out) *session_up_out = session_up;
+    return last_activity;
+}
+
+static int admit_dir_peer(microlink_t *ml, int dir_idx, bool on_demand,
+                          const ml_peer_update_t *full_update) {
+    if (dir_idx < 0 || dir_idx >= ML_PEER_DIR_MAX || !ml->peer_dir[dir_idx].active) return -1;
+    ml_peer_dir_entry_t *d = &ml->peer_dir[dir_idx];
+
+    int existing = find_peer_by_key(ml, d->public_key);
+    if (existing >= 0) {
+        if (on_demand) ml->peers[existing].last_promoted_ms = ml_get_time_ms();
+        return existing;
+    }
+
+    const uint64_t now_ms = ml_get_time_ms();
+    ml_haier_slot slots[ML_MAX_PEERS];
+    for (int i = 0; i < ML_MAX_PEERS; i++) {
+        bool session_up = false;
+        uint64_t act = ml->peers[i].active ? peer_slot_activity(ml, i, now_ms, &session_up) : 0;
+        slots[i] = (ml_haier_slot){ ml->peers[i].active, ml->peers[i].online, session_up, act };
+    }
+    const int idx = ml_haier_victim(slots, ML_MAX_PEERS, d->online, on_demand);
+    if (idx < 0) return -1;
+
+    if (ml->peers[idx].active) {
+        char evict_ip[16];
+        microlink_ip_to_str(ml->peers[idx].vpn_ip, evict_ip);
+        ESP_LOGI(TAG, "Peer slot %d (%s): replacing %s (%s) with %s",
+                 idx, on_demand ? "on-demand" : "online-fill",
+                 ml->peers[idx].hostname, evict_ip, d->hostname);
+        if (ml->peers[idx].wg_peer_index >= 0 && ml->wg_netif) {
+            wireguardif_remove_peer((struct netif *)ml->wg_netif,
+                                    (u8_t)ml->peers[idx].wg_peer_index);
+        }
+        ml->peers[idx].active = false;
+    }
+    if (idx >= ml->peer_count) ml->peer_count = idx + 1;
 
     ml_peer_t *p = &ml->peers[idx];
-    p->vpn_ip = update->vpn_ip;
-    memcpy(p->public_key, update->public_key, 32);
-    memcpy(p->disco_key, update->disco_key, 32);
-    strncpy(p->hostname, update->hostname, sizeof(p->hostname) - 1);
+    memset(p, 0, sizeof(*p));
+    p->vpn_ip = d->vpn_ip;
+    memcpy(p->public_key, d->public_key, 32);
+    memcpy(p->disco_key, d->disco_key, 32);
+    if (full_update && full_update->hostname[0]) {
+        strncpy(p->hostname, full_update->hostname, sizeof(p->hostname) - 1);
+    } else {
+        strncpy(p->hostname, d->hostname, sizeof(p->hostname) - 1);
+    }
     p->hostname[sizeof(p->hostname) - 1] = '\0';
-    p->derp_region = update->derp_region;
+    p->derp_region = d->derp_region;
     p->active = true;
-
-    /* Copy endpoints */
-    p->endpoint_count = update->endpoint_count;
-    for (int i = 0; i < update->endpoint_count && i < ML_MAX_ENDPOINTS; i++) {
-        p->endpoints[i].ip = update->endpoints[i].ip;
-        p->endpoints[i].port = update->endpoints[i].port;
-        p->endpoints[i].is_ipv6 = update->endpoints[i].is_ipv6;
-    }
-
-    /* Initialize DISCO rate limiting state */
-    p->last_ping_sent_ms = 0;
-    p->last_pong_recv_ms = 0;
-    p->trust_until_ms = 0;
-    p->last_send_ms = 0;
-    p->last_cmm_rx_ms = 0;
-    p->best_last_pong_ms = 0;
-    p->disco_shared_valid = false;
-    p->last_upgrade_ms = 0;
-    p->has_direct_path = false;
-    p->best_ip = 0;
-    p->best_port = 0;
+    p->online = on_demand ? true : d->online;
+    p->node_id = d->node_id;
     p->wg_peer_index = -1;
-    p->peer_added_ms = ml_get_time_ms();
-    p->derp_fallback_active = false;
-    p->is_exit_node = update->is_exit_node;
-    p->subnet_route_count = update->subnet_route_count;
-    if (p->subnet_route_count > MICROLINK_MAX_PEER_ROUTES) {
-        p->subnet_route_count = MICROLINK_MAX_PEER_ROUTES;
-    }
-    for (int r = 0; r < p->subnet_route_count; r++) {
-        p->subnet_routes[r] = update->subnet_routes[r];
-    }
-    /* Liveness flag from control plane. has_online=false means the field was
-     * absent in this MapResponse; default to true rather than offline so a
-     * silent control plane doesn't grey out the whole peer list. */
-    p->online = update->has_online ? update->online : true;
-    if (update->has_node_id) {
-        p->node_id = update->node_id;
+    p->peer_added_ms = now_ms;
+    p->last_promoted_ms = on_demand ? now_ms : 0;
+
+    if (full_update) {
+        p->endpoint_count = full_update->endpoint_count;
+        for (int i = 0; i < full_update->endpoint_count && i < ML_MAX_ENDPOINTS; i++) {
+            p->endpoints[i].ip = full_update->endpoints[i].ip;
+            p->endpoints[i].port = full_update->endpoints[i].port;
+            p->endpoints[i].is_ipv6 = full_update->endpoints[i].is_ipv6;
+        }
+        p->is_exit_node = full_update->is_exit_node;
+        p->subnet_route_count = full_update->subnet_route_count;
+        if (p->subnet_route_count > MICROLINK_MAX_PEER_ROUTES) {
+            p->subnet_route_count = MICROLINK_MAX_PEER_ROUTES;
+        }
+        for (int r = 0; r < p->subnet_route_count; r++) {
+            p->subnet_routes[r] = full_update->subnet_routes[r];
+        }
+    } else {
+        p->endpoint_count = d->endpoint_count;
+        for (int i = 0; i < d->endpoint_count && i < ML_PEER_DIR_ENDPOINTS; i++) {
+            p->endpoints[i].ip = d->endpoints[i].ip;
+            p->endpoints[i].port = d->endpoints[i].port;
+            p->endpoints[i].is_ipv6 = false;
+        }
     }
 
     char ip_str[16];
-    microlink_ip_to_str(update->vpn_ip, ip_str);
-    ESP_LOGI(TAG, "Peer added: %s (%s) idx=%d endpoints=%d derp=%d key=%02x%02x%02x%02x%02x%02x%02x%02x",
-             p->hostname, ip_str, idx, p->endpoint_count, p->derp_region,
-             p->public_key[0], p->public_key[1], p->public_key[2], p->public_key[3],
-             p->public_key[4], p->public_key[5], p->public_key[6], p->public_key[7]);
+    microlink_ip_to_str(p->vpn_ip, ip_str);
+    ESP_LOGI(TAG, "Peer %s: %s (%s) idx=%d endpoints=%d derp=%d",
+             on_demand ? "promoted on-demand" : "admitted",
+             p->hostname, ip_str, idx, p->endpoint_count, p->derp_region);
 
     wg_register_peer(ml, p);
 
-    /* Persist to NVS for fast boot next time */
-    ml_peer_nvs_save(p);
-
-    /* Send CallMeMaybe to trigger peer-initiated handshake (NAT traversal).
-     * Skip on cellular: our endpoints are behind carrier-grade NAT and
-     * unreachable — all traffic goes through DERP relay. */
     if (!ml_at_socket_is_ready()) {
         disco_send_call_me_maybe(ml, idx);
-    }
-
-    /* Immediately probe known endpoints (throttled to avoid flooding with 100s of peers).
-     * Only force-ping if fewer than 5 peers added in the last second;
-     * the periodic probe (every 15s) will handle the rest.
-     * Skip on cellular: direct probes fill DERP TX queue (~0.6s each on AT socket),
-     * blocking time-critical WG handshake responses. */
-    if (!ml_at_socket_is_ready()) {
         static uint64_t last_burst_ms = 0;
         static int burst_count = 0;
-        uint64_t add_now = ml_get_time_ms();
-        if (add_now - last_burst_ms > 1000) {
+        if (now_ms - last_burst_ms > 1000) {
             burst_count = 0;
-            last_burst_ms = add_now;
+            last_burst_ms = now_ms;
         }
-        if (burst_count < 5) {
+        if (on_demand || burst_count < 5) {
             disco_send_ping_to_peer(ml, idx, true);
             burst_count++;
         }
     }
 
-    /* Notify app via callback */
     if (ml->peer_cb) {
         microlink_peer_info_t info = {
             .vpn_ip = p->vpn_ip,
-            .online = true,
+            .online = p->online,
             .direct_path = false,
+            .session_up = false,
         };
         strncpy(info.hostname, p->hostname, sizeof(info.hostname) - 1);
         memcpy(info.public_key, p->public_key, 32);
         ml->peer_cb(ml, &info, ml->peer_cb_data);
     }
-
     return idx;
 }
 
+static int promote_dir_peer_by_pubkey(microlink_t *ml, const uint8_t *pubkey) {
+    if (!ml || !pubkey) return -1;
+    int idx = find_peer_by_key(ml, pubkey);
+    if (idx >= 0) {
+        ml->peers[idx].last_promoted_ms = ml_get_time_ms();
+        return idx;
+    }
+    int dir_idx = dir_find_by_key(ml, pubkey);
+    if (dir_idx < 0) return -1;
+    ml->peer_dir[dir_idx].online = true;
+    return admit_dir_peer(ml, dir_idx, true, NULL);
+}
+
+static int promote_dir_peer_by_disco_key(microlink_t *ml, const uint8_t *disco_key) {
+    if (!ml || !disco_key) return -1;
+    int idx = find_peer_by_disco_key(ml, disco_key);
+    if (idx >= 0) {
+        ml->peers[idx].last_promoted_ms = ml_get_time_ms();
+        return idx;
+    }
+    int dir_idx = dir_find_by_disco_key(ml, disco_key);
+    if (dir_idx < 0) return -1;
+    ml->peer_dir[dir_idx].online = true;
+    return admit_dir_peer(ml, dir_idx, true, NULL);
+}
+
+static void wg_unknown_peer_cb(const uint8_t *peer_public_key, void *ctx) {
+    microlink_t *ml = (microlink_t *)ctx;
+    promote_dir_peer_by_pubkey(ml, peer_public_key);
+}
+
+static int add_peer(microlink_t *ml, const ml_peer_update_t *update) {
+    /* Peer allowlist filter: don't admit non-allowed peers. */
+    if (!ml_config_peer_is_allowed(ml->config_httpd, update->vpn_ip)) {
+        return -1;
+    }
+
+    /* Always keep the compact 64-peer tailnet directory up to date. */
+    int dir_idx = dir_upsert(ml, update);
+    if (dir_idx < 0) {
+        ESP_LOGW(TAG, "Peer directory full (%d), cannot track %s",
+                 ML_PEER_DIR_MAX, update->hostname);
+        return -1;
+    }
+
+    /* If already in an active WireGuard slot, update metadata in-place without
+     * tearing down its active WireGuard session or DISCO path. */
+    int idx = find_peer_by_key(ml, update->public_key);
+    if (idx >= 0) {
+        ml_peer_t *p = &ml->peers[idx];
+        p->vpn_ip = update->vpn_ip;
+        if (memcmp(p->disco_key, update->disco_key, 32) != 0) {
+            memcpy(p->disco_key, update->disco_key, 32);
+            p->disco_shared_valid = false;
+        }
+        if (update->hostname[0]) {
+            strncpy(p->hostname, update->hostname, sizeof(p->hostname) - 1);
+            p->hostname[sizeof(p->hostname) - 1] = '\0';
+        }
+        if (update->derp_region > 0) p->derp_region = update->derp_region;
+        if (update->endpoint_count > 0) {
+            p->endpoint_count = update->endpoint_count;
+            for (int i = 0; i < update->endpoint_count && i < ML_MAX_ENDPOINTS; i++) {
+                p->endpoints[i].ip = update->endpoints[i].ip;
+                p->endpoints[i].port = update->endpoints[i].port;
+                p->endpoints[i].is_ipv6 = update->endpoints[i].is_ipv6;
+            }
+        }
+        p->is_exit_node = update->is_exit_node;
+        if (update->has_online) p->online = update->online;
+        if (update->has_node_id) p->node_id = update->node_id;
+        if (p->wg_peer_index < 0) wg_register_peer(ml, p);
+        return idx;
+    }
+
+    /* Otherwise admit passively if a slot is free or holds an offline idle peer;
+     * if all 8 active slots are busy, keep it in peer_dir for instant on-demand promotion. */
+    return admit_dir_peer(ml, dir_idx, false, update);
+}
+
 static void remove_peer(microlink_t *ml, const ml_peer_update_t *update) {
+    /* Remove from the 64-peer directory first so revoked peers cannot be promoted on demand. */
+    int dir_idx = update->has_node_id ? dir_find_by_node_id(ml, update->node_id)
+                                      : dir_find_by_key(ml, update->public_key);
+    if (dir_idx >= 0) {
+        ml->peer_dir[dir_idx].active = false;
+        dir_recount(ml);
+    }
+
     /* PeersRemoved identifies the peer by NodeID (#42); the authoritative
      * sweep and the legacy nodekey form identify it by public key. */
     int idx = update->has_node_id ? find_peer_by_node_id(ml, update->node_id)
                                   : find_peer_by_key(ml, update->public_key);
     if (idx < 0) {
-        if (update->has_node_id)
-            ESP_LOGW(TAG, "PeersRemoved for unknown NodeID=%llu — ignored",
-                     (unsigned long long)update->node_id);
         return;
     }
 
@@ -937,10 +1108,6 @@ static void remove_peer(microlink_t *ml, const ml_peer_update_t *update) {
     char ip_str[16];
     microlink_ip_to_str(ml->peers[idx].vpn_ip, ip_str);
     ESP_LOGI(TAG, "Peer removed: %s (%s)", ml->peers[idx].hostname, ip_str);
-
-    /* Drop the NVS cache entry too, or the peer resurrects at next boot
-     * (#32 — removed/ACL-revoked peers must stay gone across reboots). */
-    ml_peer_nvs_remove(ml->peers[idx].public_key);
 
     ml->peers[idx].active = false;
 
@@ -960,26 +1127,36 @@ static void process_peer_updates(microlink_t *ml) {
             break;
         case ML_PEER_REMOVE:
             remove_peer(ml, update);
-            haier_refresh_candidates(ml);
             break;
         case ML_PEER_UPDATE_ENDPOINT:
-            /* Delta from PeersChangedPatch. Look up by NodeID first (the
-             * canonical key in PeerChange), fall back to nodekey when the
-             * patch carried a key rotation. is_exit_node is NOT touched
-             * here — the patch doesn't carry AllowedIPs, so we'd otherwise
-             * clobber the exit-node flag on any endpoint-only update. */
+            /* Delta from PeersChangedPatch: always update the 64-peer directory
+             * and also update the active WireGuard slot if currently resident. */
             {
-                int idx = -1;
-                if (update->has_node_id) {
-                    idx = find_peer_by_node_id(ml, update->node_id);
-                }
-                if (idx < 0) {
-                    /* All-zero public_key means "patch carried no Key"; skip lookup. */
-                    static const uint8_t zero_key[32] = {0};
-                    if (memcmp(update->public_key, zero_key, 32) != 0) {
-                        idx = find_peer_by_key(ml, update->public_key);
+                static const uint8_t zero_key[32] = {0};
+                const bool has_key = (memcmp(update->public_key, zero_key, 32) != 0);
+
+                int dir_idx = update->has_node_id ? dir_find_by_node_id(ml, update->node_id) : -1;
+                if (dir_idx < 0 && has_key) dir_idx = dir_find_by_key(ml, update->public_key);
+                if (dir_idx >= 0) {
+                    ml_peer_dir_entry_t *d = &ml->peer_dir[dir_idx];
+                    if (has_key) memcpy(d->public_key, update->public_key, 32);
+                    if (update->derp_region > 0) d->derp_region = update->derp_region;
+                    if (update->has_online) d->online = update->online;
+                    if (update->endpoint_count > 0) {
+                        uint8_t ep_n = 0;
+                        for (int i = 0; i < update->endpoint_count && ep_n < ML_PEER_DIR_ENDPOINTS; i++) {
+                            if (!update->endpoints[i].is_ipv6 && update->endpoints[i].ip != 0) {
+                                d->endpoints[ep_n].ip = update->endpoints[i].ip;
+                                d->endpoints[ep_n].port = update->endpoints[i].port;
+                                ep_n++;
+                            }
+                        }
+                        d->endpoint_count = ep_n;
                     }
                 }
+
+                int idx = update->has_node_id ? find_peer_by_node_id(ml, update->node_id) : -1;
+                if (idx < 0 && has_key) idx = find_peer_by_key(ml, update->public_key);
                 if (idx >= 0) {
                     ml_peer_t *p = &ml->peers[idx];
                     if (update->endpoint_count > 0) {
@@ -990,20 +1167,14 @@ static void process_peer_updates(microlink_t *ml) {
                             p->endpoints[i].is_ipv6 = update->endpoints[i].is_ipv6;
                         }
                     }
-                    if (update->derp_region > 0) {
-                        p->derp_region = update->derp_region;
-                    }
-                    if (update->has_online) {
-                        if(p->online && !update->online && !haier_preferred(ml,p->vpn_ip)) haier_refresh_candidates(ml);
-                        p->online = update->online;
-                    }
+                    if (update->derp_region > 0) p->derp_region = update->derp_region;
+                    if (update->has_online) p->online = update->online;
                     ESP_LOGI(TAG, "Peer patched: %s (NodeID=%llu eps=%d derp=%d online=%d)",
                              p->hostname, (unsigned long long)p->node_id,
                              p->endpoint_count, p->derp_region, p->online);
-                } else {
-                    if(update->has_online && update->online) haier_refresh_candidates(ml);
-                    ESP_LOGW(TAG, "Patch for unknown peer (NodeID=%llu) — ignored",
-                             (unsigned long long)update->node_id);
+                } else if (dir_idx >= 0 && update->has_online && update->online) {
+                    /* Peer came online in directory: fill passively if an offline/free slot exists. */
+                    admit_dir_peer(ml, dir_idx, false, NULL);
                 }
             }
             break;
@@ -1509,6 +1680,9 @@ static void process_disco_packet(microlink_t *ml, const ml_rx_packet_t *pkt) {
      * the handlers below could do nothing with it anyway. */
     int sender_idx = find_peer_by_disco_key(ml, sender_disco_key);
     if (sender_idx < 0) {
+        sender_idx = promote_dir_peer_by_disco_key(ml, sender_disco_key);
+    }
+    if (sender_idx < 0) {
         static uint64_t last_unknown_log_ms = 0;
         static uint32_t unknown_suppressed = 0;
         uint64_t now_ms = ml_get_time_ms();
@@ -1700,6 +1874,13 @@ static void process_wg_packet(microlink_t *ml, const ml_rx_packet_t *pkt) {
     if (!device) {
         free(pkt->data);
         return;
+    }
+
+    /* On-demand promotion for DERP-relayed WireGuard packets: if an authorized
+     * peer from our 64-peer directory sends us a WireGuard handshake/packet over
+     * DERP while not currently holding one of the active slots, promote it now. */
+    if (pkt->via_derp && find_peer_by_key(ml, pkt->src_pubkey) < 0) {
+        promote_dir_peer_by_pubkey(ml, pkt->src_pubkey);
     }
 
     /* Allocate PBUF_RAM and copy data so the pbuf OWNS its data.

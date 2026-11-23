@@ -89,6 +89,10 @@ typedef err_t (*wireguard_derp_output_fn)(const uint8_t *peer_public_key, const 
 // Returns: ERR_OK on success, error code on failure
 typedef err_t (*wireguard_udp_output_fn)(uint32_t dest_ip, uint16_t dest_port, const uint8_t *data, size_t len, void *ctx);
 
+// Callback invoked when a valid handshake initiation decrypts a static public
+// key not currently in device->peers[], allowing on-demand peer admission.
+typedef void (*wireguard_unknown_peer_fn)(const uint8_t *peer_public_key, void *ctx);
+
 struct wireguard_keypair {
 	bool valid;
 	bool initiator; // Did we initiate this session (send the initiation packet rather than sending the response packet)
@@ -222,6 +226,10 @@ struct wireguard_device {
 	// UDP output callback for magicsock mode (external unified socket)
 	wireguard_udp_output_fn udp_output_fn;
 	void *udp_output_ctx;
+
+	// Optional on-demand peer admission callback on valid handshake initiation
+	wireguard_unknown_peer_fn unknown_peer_fn;
+	void *unknown_peer_ctx;
 
 	// Force all peer output through DERP relay (cellular mode)
 	bool force_derp_output;

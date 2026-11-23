@@ -6,7 +6,7 @@ int main() {
                            {true,false,false,10},{true,false,false,5}};
     assert(ml_haier_victim(slots,4,true,false)==3);
     assert(ml_haier_victim(slots,4,false,false)==-1);
-    slots[3].priority=true;
+    slots[3].session_up=true;
     assert(ml_haier_victim(slots,4,true,false)==2);
     slots[2].online=true;
     assert(ml_haier_victim(slots,4,true,false)==-1);

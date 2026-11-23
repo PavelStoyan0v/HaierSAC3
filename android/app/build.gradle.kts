@@ -11,8 +11,8 @@ android {
         applicationId = "com.haier.aqualink"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10302
-        versionName = "1.3.2"
+        versionCode = 10400
+        versionName = "1.4.0"
     }
 
     buildTypes {

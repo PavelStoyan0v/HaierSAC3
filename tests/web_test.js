@@ -59,19 +59,10 @@ async function tick(){await new Promise(resolve=>setImmediate(resolve));}
  node('tailscale-form').onsubmit({preventDefault(){}}); await tick(); await tick();
  assert.match(node('tailscale-status').textContent,/Saved. Restarting/);
  assert.equal(node('tailscale-key').value,'');
- vm.runInContext("update({...snapshot,tailscale:{enabled:true,has_key:true,state:'connected',ip:'100.64.1.2',preferred_peers:['','','',''],peer_slots:[{name:'Phone',ip:'100.66.97.119',online:true,preferred:false}]}})",context);
- assert.equal(node('tailscale-peers-form').hidden,false);
- assert.match(node('tailscale-slots').children[0].textContent,/Phone.*Online.*Automatic/);
- node('tailscale-peer-0').value='100.66.97.119';
- vm.runInContext("update({...snapshot,tailscale:{enabled:true,has_key:true,state:'connected',ip:'100.64.1.2',preferred_peers:['','','',''],peer_slots:[]}})",context);
- assert.equal(node('tailscale-peer-0').value,'100.66.97.119'); // polling preserves edits
- node('tailscale-peer-1').value='100.66.97.119';
- node('tailscale-peers-form').onsubmit({preventDefault(){}});await tick();await tick();
- assert.match(node('tailscale-peers-result').textContent,/only once/);
- node('tailscale-peer-1').value='';let peerBody;
- context.fetch=async(path,options)=>{peerBody=JSON.parse(options.body);return {ok:true,status:200,json:async()=>({accepted:true})};};
- node('tailscale-peers-form').onsubmit({preventDefault(){}});await tick();await tick();
- assert.deepEqual(peerBody,{preferred_peers:['100.66.97.119','','','']});
- assert.match(node('tailscale-peers-result').textContent,/Saved. Restarting/);
+ vm.runInContext("update({...snapshot,tailscale:{enabled:true,has_key:true,state:'connected',ip:'100.64.1.2',slot_limit:8,known_peers:12,peer_slots:[{name:'Phone',ip:'100.66.97.119',online:true,session_up:true},{name:'NAS',ip:'100.66.97.120',online:true,session_up:false}]}})",context);
+ assert.equal(node('tailscale-peers-box').hidden,false);
+ assert.match(node('tailscale-peers-summary').textContent,/12 tailnet devices known.*8 simultaneous tunnels/);
+ assert.match(node('tailscale-slots').children[0].textContent,/Phone.*100\.66\.97\.119.*Connected/);
+ assert.match(node('tailscale-slots').children[1].textContent,/NAS.*100\.66\.97\.120.*Ready/);
  console.log('Embedded UI: stale/disconnected readings, gating, background polling, CSRF, Tailscale status and no command retries passed');
 })().catch(error=>{console.error(error);process.exitCode=1;});

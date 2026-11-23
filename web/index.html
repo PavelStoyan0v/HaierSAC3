@@ -560,27 +560,16 @@ a{color:var(--accent)}
             <h3>Tailscale</h3>
             <p id="tailscale-status">Disabled</p>
             <p><a id="tailscale-address" hidden></a></p>
+            <div id="tailscale-peers-box" hidden>
+              <small id="tailscale-peers-summary"></small>
+              <div id="tailscale-slots" class="slot-list" aria-live="polite"></div>
+            </div>
             <label class="checkbox"><input id="tailscale-enabled" type="checkbox">Enable Tailscale</label>
             <label for="tailscale-key">Auth key</label>
             <input id="tailscale-key" type="password" maxlength="255" autocomplete="off" placeholder="tskey-auth-…">
             <small>Leave empty to keep the saved key. Save restarts the device. Configure from your home Wi-Fi.</small>
             <label class="checkbox"><input id="tailscale-forget" type="checkbox">Forget saved key and device identity</label>
             <div class="actions"><button class="secondary">Save Tailscale</button></div>
-          </form>
-
-          <form id="tailscale-peers-form" class="setting-box" hidden>
-            <h3>Tailscale devices · 4 slots</h3>
-            <p>Up to four devices can access this controller. Slots fill automatically, preferring online devices. Your chosen devices take priority even when offline.</p>
-            <div id="tailscale-slots" class="slot-list" aria-live="polite"></div>
-            <div class="peer-grid">
-              <div><label for="tailscale-peer-0">Preferred device 1</label><input id="tailscale-peer-0" placeholder="Automatic" inputmode="decimal" maxlength="15"></div>
-              <div><label for="tailscale-peer-1">Preferred device 2</label><input id="tailscale-peer-1" placeholder="Automatic" inputmode="decimal" maxlength="15"></div>
-              <div><label for="tailscale-peer-2">Preferred device 3</label><input id="tailscale-peer-2" placeholder="Automatic" inputmode="decimal" maxlength="15"></div>
-              <div><label for="tailscale-peer-3">Preferred device 4</label><input id="tailscale-peer-3" placeholder="Automatic" inputmode="decimal" maxlength="15"></div>
-            </div>
-            <small>Find a device's 100.x IP in the Tailscale app. Leave empty for automatic selection. Saving restarts the controller.</small>
-            <p id="tailscale-peers-result" role="status"></p>
-            <div class="actions"><button class="secondary">Save preferred devices</button></div>
           </form>
 
           <form id="firmware-form" class="setting-box">
@@ -809,20 +798,17 @@ function update(s){
       $('tailscale-enabled').dataset.loaded='1';
     }
     $('tailscale-address').hidden=!t.ip;
-    $('tailscale-address').textContent=t.ip?'http://'+t.ip:'';
+    $('tailscale-address').textContent=t.ip?'http://'+(s.hostname||'aqualink')+' · http://'+t.ip:'';
     $('tailscale-address').href=t.ip?'http://'+t.ip:'#';
-    $('tailscale-peers-form').hidden=!t.has_key;
-    for(let i=0;i<4;i++){
-      const input=$('tailscale-peer-'+i);
-      if(!input.dataset.loaded){
-        input.value=t.preferred_peers?.[i]||'';
-        input.dataset.loaded='1';
-      }
-    }
+    const slots=t.peer_slots||[];
+    const known=t.known_peers||slots.length;
+    $('tailscale-peers-box').hidden=!(t.has_key&&t.enabled&&(known>0||slots.length>0));
+    $('tailscale-peers-summary').textContent=known+' tailnet device'+(known===1?'':'s')+' known · up to '+(t.slot_limit||8)+' simultaneous tunnels (automatic on demand)';
     $('tailscale-slots').replaceChildren();
-    for(const peer of t.peer_slots||[]){
+    for(const peer of slots){
       const row=document.createElement('p');
-      row.textContent=(peer.name||peer.ip)+' · '+peer.ip+' · '+(peer.online?'Online':'Offline')+' · '+(peer.preferred?'Chosen':'Automatic');
+      const badge=peer.session_up?'Connected':(peer.online?'Ready':'Offline');
+      row.textContent=(peer.name||peer.ip)+' · '+peer.ip+' · '+badge;
       $('tailscale-slots').appendChild(row);
     }
   }
@@ -1014,31 +1000,11 @@ $('tailscale-form').onsubmit=e=>{
   });
 };
 
-$('tailscale-peers-form').onsubmit=e=>{
-  e.preventDefault();
-  action(async()=>{
-    const result=$('tailscale-peers-result');
-    try{
-      const preferred_peers=Array.from({length:4},(_,i)=>$('tailscale-peer-'+i).value.trim());
-      if(new Set(preferred_peers.filter(Boolean)).size!==preferred_peers.filter(Boolean).length){
-        throw Error('Choose each device only once.');
-      }
-      result.textContent='Saving…';
-      await request('/api/settings/tailscale/peers',{preferred_peers});
-      authenticated=false;
-      result.textContent='Saved. Restarting; reload in one minute.';
-      message(result.textContent,'ok',6000);
-    }catch(error){
-      result.textContent='Not saved: '+error.message;throw error;
-    }
-  });
-};
-
 $('firmware-form').onsubmit=e=>{
   e.preventDefault();
   action(async()=>{
     const file=$('firmware-file').files[0];
-    if(!file||file.size>1677721)throw Error('Choose a valid HaierSAC3.bin file.');
+    if(!file||file.size>1677721)throw Error('Choose a valid HaierSAC3 firmware .bin file.');
     message('Uploading…');
     await request('/api/firmware',file,true);
     authenticated=false;controls(false);

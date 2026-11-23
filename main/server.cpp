@@ -3,7 +3,6 @@
 #include "auth.hpp"
 #include "image_policy.hpp"
 #include "setup_address.hpp"
-#include "tailnet_policy.hpp"
 #include "haier/api.hpp"
 #include "web_asset.hpp"
 #include <atomic>
@@ -323,18 +322,13 @@ esp_err_t status(httpd_req_t *r,bool raw) {
     cJSON_AddBoolToObject(vpn,"has_key",tn.has_key);
     cJSON_AddStringToObject(vpn,"state",tn.state);
     cJSON_AddStringToObject(vpn,"ip",tn.ip);
-    cJSON_AddNumberToObject(vpn,"slot_limit",4);
-    auto *preferred=cJSON_AddArrayToObject(vpn,"preferred_peers");
-    for(auto ip:tn.preferred) {
-        char text[16]{};
-        if(ip) std::snprintf(text,sizeof(text),"%u.%u.%u.%u",unsigned(ip>>24),unsigned((ip>>16)&255),unsigned((ip>>8)&255),unsigned(ip&255));
-        cJSON_AddItemToArray(preferred,cJSON_CreateString(text));
-    }
+    cJSON_AddNumberToObject(vpn,"slot_limit",TailnetStatus::max_slots);
+    cJSON_AddNumberToObject(vpn,"known_peers",tn.known_peers);
     auto *peer_slots=cJSON_AddArrayToObject(vpn,"peer_slots");
     for(unsigned i=0;i<tn.peer_count;++i) {
         auto *p=cJSON_CreateObject(); cJSON_AddItemToArray(peer_slots,p);
         cJSON_AddStringToObject(p,"ip",tn.peers[i].ip); cJSON_AddStringToObject(p,"name",tn.peers[i].name);
-        cJSON_AddBoolToObject(p,"online",tn.peers[i].online); cJSON_AddBoolToObject(p,"preferred",tn.peers[i].preferred);
+        cJSON_AddBoolToObject(p,"online",tn.peers[i].online); cJSON_AddBoolToObject(p,"session_up",tn.peers[i].session_up);
     }
     cJSON_AddNumberToObject(j.get(),"uart_rx_gpio",board::rx);
     cJSON_AddNumberToObject(j.get(),"uart_tx_gpio",board::tx);
@@ -448,7 +442,7 @@ esp_err_t api(httpd_req_t *r) {
         if(cJSON_GetArraySize(j.get())!=2 || !wifi_valid(ssid,password)) return error(r,"400 Bad Request","Invalid Wi-Fi configuration");
         if(!network_apply(ssid,password)) return error(r,"409 Conflict","Network settings busy");
         return connection_accepted(r);
-    } else if(!std::strcmp(r->uri,"/api/settings/tailscale") || !std::strcmp(r->uri,"/api/settings/tailscale/peers")) {
+    } else if(!std::strcmp(r->uri,"/api/settings/tailscale")) {
         // Enrollment credentials may only be changed via a physical LAN/AP
         // address, never over the VPN being configured.
         sockaddr_storage address{}; socklen_t length=sizeof(address);
@@ -461,28 +455,13 @@ esp_err_t api(httpd_req_t *r) {
             known=setup_address::ipv4(reinterpret_cast<const uint8_t *>(&reinterpret_cast<sockaddr_in6 *>(&address)->sin6_addr),16,local);
         if(!known || (local[0]==100 && (local[1]&0xc0)==64))
             return error(r,"403 Forbidden","Configure Tailscale from the local network");
-        if(!std::strcmp(r->uri,"/api/settings/tailscale/peers")) {
-            auto *list=cJSON_GetObjectItemCaseSensitive(j.get(),"preferred_peers"); uint32_t peers[4]{};
-            if(cJSON_GetArraySize(j.get())!=1 || !cJSON_IsArray(list) || cJSON_GetArraySize(list)>4)
-                return error(r,"400 Bad Request","Expected up to four preferred_peers");
-            for(int i=0;i<cJSON_GetArraySize(list);++i) {
-                auto *item=cJSON_GetArrayItem(list,i);
-                if(!cJSON_IsString(item) || !tailnet_policy::address(item->valuestring,peers[i]))
-                    return error(r,"400 Bad Request","Use Tailscale IPv4 addresses (100.64-127.x.x)");
-            }
-            uint32_t self=0; const auto current=tailnet_status(); tailnet_policy::address(current.ip,self);
-            for(auto peer:peers) if(peer && peer==self)
-                return error(r,"400 Bad Request","Choose your phone/computer IP, not the controller IP");
-            if(!tailnet_save_peers(peers)) return error(r,"400 Bad Request","Duplicate peer or settings storage failed");
-        } else {
-            auto *enabled=cJSON_GetObjectItemCaseSensitive(j.get(),"enabled");
-            auto *forget=cJSON_GetObjectItemCaseSensitive(j.get(),"forget");
-            const char *key=str(j.get(),"auth_key");
-            if(cJSON_GetArraySize(j.get())!=3 || !cJSON_IsBool(enabled) || !cJSON_IsBool(forget) || !key)
-                return error(r,"400 Bad Request","Expected enabled, auth_key and forget");
-            if(!tailnet_save(cJSON_IsTrue(enabled),key,cJSON_IsTrue(forget)))
-                return error(r,"400 Bad Request","Invalid Tailscale key or settings could not be saved");
-        }
+        auto *enabled=cJSON_GetObjectItemCaseSensitive(j.get(),"enabled");
+        auto *forget=cJSON_GetObjectItemCaseSensitive(j.get(),"forget");
+        const char *key=str(j.get(),"auth_key");
+        if(cJSON_GetArraySize(j.get())!=3 || !cJSON_IsBool(enabled) || !cJSON_IsBool(forget) || !key)
+            return error(r,"400 Bad Request","Expected enabled, auth_key and forget");
+        if(!tailnet_save(cJSON_IsTrue(enabled),key,cJSON_IsTrue(forget)))
+            return error(r,"400 Bad Request","Invalid Tailscale key or settings could not be saved");
         restart_at=now()+1500; restart_pending=true;
     } else if(!std::strcmp(r->uri,"/api/settings/password")) {
         const char *password=str(j.get(),"password");
@@ -545,7 +524,7 @@ void server_start() {
     route("/api/setup",HTTP_POST,setup); route("/api/login",HTTP_POST,login);
     route("/api/wifi/networks",HTTP_GET,scan_networks); route("/api/wifi/networks",HTTP_POST,scan_networks);
     for(const char *uri:{"/api/session","/api/status","/api/trace"}) route(uri,HTTP_GET,api);
-    for(const char *uri:{"/api/logout","/api/command","/api/settings/writes","/api/settings/wifi","/api/settings/password","/api/settings/tailscale","/api/settings/tailscale/peers","/api/firmware"}) route(uri,HTTP_POST,api);
+    for(const char *uri:{"/api/logout","/api/command","/api/settings/writes","/api/settings/wifi","/api/settings/password","/api/settings/tailscale","/api/firmware"}) route(uri,HTTP_POST,api);
     ESP_ERROR_CHECK(httpd_register_err_handler(server,HTTPD_404_NOT_FOUND,captive_or_not_found));
     ESP_ERROR_CHECK(httpd_register_err_handler(server,HTTPD_405_METHOD_NOT_ALLOWED,captive_or_not_found));
     serving=true;

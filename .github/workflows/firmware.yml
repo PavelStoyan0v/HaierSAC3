@@ -35,14 +35,15 @@ jobs:
       - name: Build release APK
         working-directory: android
         run: |
+          VER="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -n1)"
           gradle assembleRelease --no-daemon
           mkdir -p ../dist
-          cp app/build/outputs/apk/release/app-release.apk ../dist/HaierAquaLink.apk
-          ls -lh ../dist/HaierAquaLink.apk
+          cp app/build/outputs/apk/release/app-release.apk "../dist/HaierAquaLink-${VER}.apk"
+          ls -lh "../dist/HaierAquaLink-${VER}.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: HaierAquaLink-android
-          path: dist/HaierAquaLink.apk
+          path: dist/HaierAquaLink-*.apk
   firmware:
     runs-on: ubuntu-22.04
     steps:
@@ -92,24 +93,24 @@ jobs:
           notes = m.group(1).strip() if m else f"Release {tag}."
           notes += (
               "\n\n### Assets\n"
-              "- `HaierAquaLink.apk`: lightweight Android app (auto-discovers `aqualink.local` via mDNS, supports Tailscale remote fallback and Setup AP).\n"
-              "- `HaierSAC3.bin`: application-only ESP32-C3 SuperMini image for browser OTA (preserves settings).\n"
-              "- `HaierSAC3-usb.bin`: merged ESP32-C3 SuperMini image for initial USB installation at offset `0x0`.\n"
+              f"- `HaierAquaLink-{ver}.apk`: lightweight Android app (auto-discovers `aqualink.local` on LAN and `aqualink` over Tailscale MagicDNS, plus Setup AP).\n"
+              f"- `HaierSAC3-{ver}.bin`: application-only ESP32-C3 SuperMini image for browser OTA (preserves settings).\n"
+              f"- `HaierSAC3-usb-{ver}.bin`: merged ESP32-C3 SuperMini image for initial USB installation at offset `0x0`.\n"
               f"- `haier-c3-supermini-{ver}.zip`: complete flash package with docs, QR code, and checksums.\n"
               "- `aqualink-setup-qr.png`: printable setup Wi-Fi QR code (`aqualink` / `aqualink`).\n"
-              "- `manifest.json` & `SHA256SUMS`: build metadata and checksums.\n"
+              f"- `manifest-{ver}.json` & `SHA256SUMS-{ver}.txt`: build metadata and checksums.\n"
           )
           Path("release-notes.md").write_text(notes, encoding="utf-8")
           EOF
           VER="${TAG#v}"
           DIR="dist/haier-c3-supermini-${VER}"
           ASSETS=(
-            "dist/HaierAquaLink.apk"
-            "${DIR}/HaierSAC3.bin"
-            "${DIR}/HaierSAC3-usb.bin"
+            "dist/HaierAquaLink-${VER}.apk"
+            "${DIR}/HaierSAC3-${VER}.bin"
+            "${DIR}/HaierSAC3-usb-${VER}.bin"
             "dist/haier-c3-supermini-${VER}.zip"
-            "${DIR}/manifest.json"
-            "${DIR}/SHA256SUMS"
+            "${DIR}/manifest-${VER}.json"
+            "${DIR}/SHA256SUMS-${VER}.txt"
             "docs/manual/aqualink-setup-qr.png"
           )
           if gh release view "$TAG" >/dev/null 2>&1; then

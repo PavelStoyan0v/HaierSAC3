@@ -1672,6 +1672,16 @@ void wireguardif_set_udp_output(struct netif *netif, wireguard_udp_output_fn fn,
 	}
 }
 
+void wireguardif_set_unknown_peer_cb(struct netif *netif, wireguard_unknown_peer_fn fn, void *ctx) {
+	LWIP_ASSERT("netif != NULL", (netif != NULL));
+	LWIP_ASSERT("state != NULL", (netif->state != NULL));
+	struct wireguard_device *device = (struct wireguard_device *)netif->state;
+	if (device->valid) {
+		device->unknown_peer_fn = fn;
+		device->unknown_peer_ctx = ctx;
+	}
+}
+
 void wireguardif_force_derp_output(struct netif *netif, bool force) {
 	LWIP_ASSERT("netif != NULL", (netif != NULL));
 	LWIP_ASSERT("state != NULL", (netif->state != NULL));
