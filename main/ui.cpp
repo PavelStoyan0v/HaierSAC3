@@ -70,7 +70,7 @@ int cli(int argc,char **argv) {
         return 0;
     }
     if(!std::strcmp(argv[1],"label")) {
-        std::printf("SSID: %s\nSetup Wi-Fi: open (no password)\nSetup: http://192.168.4.1\nHome: http://%s.local\n",
+        std::printf("SSID: %s\nSetup Wi-Fi: WPA2 (password: aqualink)\nSetup: http://192.168.4.1\nHome: http://%s.local\n",
             network_hostname(),network_hostname()); return 0;
     }
     if(firmware_busy()) { std::puts("Firmware maintenance in progress"); return 1; }

@@ -1,180 +1,977 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#172c3c"><title>Haier Super Aqua</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f2433">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AquaLink">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="apple-touch-icon" href="/icon.svg">
+<title>Haier AquaLink</title>
 <style>
-:root{font-family:system-ui,-apple-system,sans-serif;color:#18333c;background:#f3f5f7;font-size:16px}*{box-sizing:border-box}body{margin:0}header{background:#172c3c;color:#f4f6ef;padding:28px max(20px,calc((100% - 860px)/2));display:flex;justify-content:space-between;align-items:center}h1{font-size:1.65rem;letter-spacing:-.04em;margin:7px 0}h2{font-size:1.1rem;margin:0 0 18px}.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.17em;color:#acd6c3}main{max-width:900px;margin:auto;padding:24px 20px 48px}.card{background:white;border:1px solid #dce5df;border-radius:16px;padding:24px;margin:0 0 18px}.muted,small{color:#536c72;font-size:.86rem;line-height:1.6}label{display:block;font-size:.85rem;font-weight:600;margin:14px 0 7px}input,select,button{font:inherit;border-radius:9px;min-height:46px}input,select{width:100%;padding:10px;border:1px solid #b9ccc4;background:#fff;color:inherit}button{padding:10px 18px;border:1px solid transparent;background:#1865a0;color:white;cursor:pointer;font-weight:600}button.secondary{background:#edf2ef;color:#254c40;border-color:#d7e1db}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #65ba9a;outline-offset:2px}.row{display:flex;gap:12px;align-items:end}.row>*{flex:1}.metric{font-size:2.5rem;font-weight:550;letter-spacing:-.06em;margin:8px 0}.unit{font-size:1rem;color:#657b77;margin-left:5px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.pill{font-size:.8rem;border-radius:100px;padding:7px 12px;background:#edf2ef;color:#34566c;display:inline-block}.pill.bad{background:#fff0d8;color:#765118}#message{position:sticky;top:10px;z-index:1;border-radius:10px;background:#fff1d9;color:#603c0a;padding:14px;margin-bottom:18px;white-space:pre-wrap}pre{font-size:.77rem;overflow:auto;background:#f1f5f2;padding:14px;border-radius:9px;max-height:300px}summary{cursor:pointer;font-weight:600}details>.content{padding-top:12px}[hidden]{display:none!important}.actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.narrow{max-width:440px;margin:25px auto}footer{font-size:.76rem;color:#607972;text-align:center;line-height:1.7}hr{border:0;border-top:1px solid #e0e8e2;margin:24px 0}@media(max-width:560px){header{padding:22px 20px}.grid{grid-template-columns:1fr}.card{padding:20px}.row{flex-wrap:wrap}.row>*{min-width:110px}.metric{font-size:2.2rem}main{padding:18px 14px}}
-.checkbox{display:flex;align-items:center;gap:8px}.checkbox input{width:17px;min-height:17px;height:17px;margin:0}.scan-status{display:block;min-height:1.5em;margin-top:4px}.row>select{flex:1;min-width:0}.row>button{flex:0 0 auto}
+:root{
+  --bg:#f2f5f8;
+  --surface:#ffffff;
+  --surface-alt:#f6f9fb;
+  --border:#dde5ec;
+  --border-strong:#c4d2de;
+  --ink:#122634;
+  --muted:#5a7182;
+  --brand:#0f2433;
+  --accent:#1468a8;
+  --accent-hover:#0f568c;
+  --heat:#d95b26;
+  --heat-bg:#fff3ed;
+  --cool:#0e78b8;
+  --cool-bg:#edf7fd;
+  --ok:#16794c;
+  --ok-bg:#e8f6ee;
+  --warn:#8a5600;
+  --warn-bg:#fff3db;
+  --bad:#a82424;
+  --bad-bg:#fdecec;
+  --radius:16px;
+  --radius-sm:10px;
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  color:var(--ink);
+  background:var(--bg);
+  font-size:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh}
+header{
+  background:var(--brand);
+  color:#f5f8fa;
+  padding:18px max(20px,calc((100% - 760px)/2));
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+header h1{font-size:1.3rem;font-weight:700;letter-spacing:-.02em;margin:0}
+main{max-width:800px;margin:0 auto;padding:20px 16px 48px}
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:20px;
+  margin:0 0 16px;
+  box-shadow:0 1px 3px rgba(15,36,51,.04);
+}
+h2{font-size:1.05rem;font-weight:700;margin:0 0 14px;letter-spacing:-.01em}
+h3{font-size:.95rem;font-weight:700;margin:0 0 10px;color:var(--ink)}
+.muted,small{color:var(--muted);font-size:.85rem;line-height:1.5}
+label{display:block;font-size:.83rem;font-weight:600;color:#2b4354;margin:12px 0 6px}
+input,select,button{font:inherit;border-radius:var(--radius-sm);min-height:44px}
+input,select{
+  width:100%;
+  padding:10px 12px;
+  border:1px solid var(--border-strong);
+  background:#fff;
+  color:var(--ink);
+}
+button{
+  padding:10px 16px;
+  border:1px solid transparent;
+  background:var(--accent);
+  color:#fff;
+  cursor:pointer;
+  font-weight:600;
+  transition:background .15s,border-color .15s,opacity .15s;
+}
+button:hover:not(:disabled){background:var(--accent-hover)}
+button.secondary{background:#eef3f7;color:#1d3b4f;border-color:#d5e0e8}
+button.secondary:hover:not(:disabled){background:#e2ebf2}
+button.danger{background:var(--bad-bg);color:var(--bad);border-color:#f5caca}
+button:disabled{opacity:.42;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{
+  outline:3px solid #59a8df;
+  outline-offset:2px;
+}
+[hidden]{display:none!important}
+.row{display:flex;gap:10px;align-items:center}
+.row>select,.row>input{flex:1;min-width:0}
+.row>button{flex:0 0 auto}
+.pill{
+  font-size:.78rem;
+  font-weight:600;
+  border-radius:999px;
+  padding:5px 11px;
+  background:var(--ok-bg);
+  color:var(--ok);
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex:0 0 auto;
+  white-space:nowrap;
+}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.bad{background:var(--warn-bg);color:var(--warn)}
+header .pill{background:rgba(255,255,255,.14);color:#e8f5ee}
+header .pill.bad{background:rgba(255,193,94,.22);color:#ffd58a}
+#message{
+  position:sticky;
+  top:10px;
+  z-index:10;
+  border-radius:var(--radius-sm);
+  background:var(--warn-bg);
+  border:1px solid #f0d399;
+  color:#5c3a00;
+  padding:12px 14px;
+  margin-bottom:14px;
+  font-size:.9rem;
+  white-space:pre-wrap;
+  box-shadow:0 4px 12px rgba(15,36,51,.08);
+}
+
+/* Status hero */
+.hero-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:12px;
+  margin-bottom:16px;
+}
+.mode-label{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.mode-value{
+  font-size:1.75rem;
+  font-weight:750;
+  letter-spacing:-.03em;
+  margin:2px 0 0;
+  line-height:1.15;
+}
+.mode-value.heat{color:var(--heat)}
+.mode-value.cool{color:var(--cool)}
+.mode-value.off{color:var(--muted)}
+.temps{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-bottom:14px;
+}
+.temp-box{
+  background:var(--surface-alt);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:14px 16px;
+}
+.temp-box .k{font-size:.78rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.metric{
+  font-size:2.15rem;
+  font-weight:700;
+  letter-spacing:-.04em;
+  font-variant-numeric:tabular-nums;
+  margin:4px 0 0;
+  line-height:1.1;
+}
+.unit{font-size:.95rem;font-weight:500;color:var(--muted);margin-left:3px}
+.summary-strip{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 18px;
+  align-items:center;
+  padding-top:12px;
+  border-top:1px solid var(--border);
+  font-size:.86rem;
+  color:var(--muted);
+}
+.summary-strip strong{color:var(--ink)}
+
+/* Controls */
+.lock-banner{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  background:var(--warn-bg);
+  border:1px solid #f0d399;
+  color:#5c3a00;
+  border-radius:12px;
+  padding:10px 14px;
+  margin-bottom:16px;
+  font-size:.86rem;
+}
+.lock-banner button{min-height:36px;padding:6px 12px;font-size:.82rem}
+.control-group{margin-bottom:18px}
+.control-group:last-of-type{margin-bottom:0}
+.group-label{
+  display:block;
+  font-size:.78rem;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  font-weight:700;
+  color:var(--muted);
+  margin:0 0 8px;
+}
+.segmented{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+  background:var(--surface-alt);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:4px;
+}
+.seg-btn{
+  min-height:42px;
+  padding:8px 10px;
+  border-radius:9px;
+  border:1px solid transparent;
+  background:transparent;
+  color:var(--ink);
+  font-weight:600;
+}
+.seg-btn:hover:not(:disabled){background:#e9f0f5}
+.seg-btn.active{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(15,36,51,.15)}
+.seg-btn.active.heat{background:var(--heat)}
+.seg-btn.active.cool{background:var(--cool)}
+.seg-btn.active.off{background:#475c6c}
+.targets-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.target-card{
+  background:var(--surface-alt);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px;
+}
+.target-card.active-heat{background:var(--heat-bg);border-color:#f4c5ae}
+.target-card.active-cool{background:var(--cool-bg);border-color:#b7ddf5}
+.target-card label{margin:0 0 8px;font-size:.82rem}
+.stepper{display:flex;gap:6px;align-items:center}
+.stepper .step-btn{
+  flex:0 0 42px;
+  width:42px;
+  min-height:42px;
+  padding:0;
+  font-size:1.25rem;
+  line-height:1;
+}
+.stepper input{
+  flex:1;
+  min-width:0;
+  text-align:center;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  padding:8px 6px;
+  min-height:42px;
+}
+.stepper .apply-btn{flex:0 0 auto;min-height:42px;padding:8px 14px}
+.tx-bar{
+  margin-top:16px;
+  padding-top:12px;
+  border-top:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+
+/* Settings */
+details>summary{
+  cursor:pointer;
+  font-weight:700;
+  font-size:1rem;
+  list-style:none;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"+";font-size:1.25rem;color:var(--muted);font-weight:500}
+details[open]>summary::after{content:"−"}
+details>.content{padding-top:16px;display:flex;flex-direction:column;gap:14px}
+.setting-box{
+  background:var(--surface-alt);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:16px;
+}
+.setting-box p{margin:0 0 10px;font-size:.86rem;color:var(--muted);line-height:1.5}
+.slot-list p{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:8px 10px;
+  margin:0 0 6px;
+  font-size:.83rem;
+  color:var(--ink);
+}
+.peer-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.peer-grid label{margin-top:6px}
+.checkbox{display:flex;align-items:center;gap:8px;cursor:pointer;margin:10px 0 4px}
+.checkbox input{width:18px;min-height:18px;height:18px;margin:0;flex:0 0 auto}
+.scan-status{display:block;min-height:1.3em;margin-top:4px}
+.actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.narrow{max-width:440px;margin:20px auto}
+hr{border:0;border-top:1px solid var(--border);margin:18px 0}
+a{color:var(--accent)}
+
+@media(max-width:560px){
+  header{padding:14px 16px}
+  main{padding:14px 12px 40px}
+  .card{padding:16px}
+  .targets-grid,.peer-grid{grid-template-columns:1fr}
+  .metric{font-size:1.85rem}
+}
 </style>
-<header><h1>Haier Super Aqua</h1><span id="connection" class="pill" hidden></span></header>
+</head>
+<body>
+<header>
+  <h1>Haier AquaLink</h1>
+  <span id="connection" class="pill" hidden>Connected</span>
+</header>
+
 <main>
-<div id="message" role="status" aria-live="polite" hidden></div>
-<section id="setup" class="card narrow" hidden><h2>Wi-Fi setup</h2><form id="setup-form"><label for="setup-network">Network</label><div id="setup-network-row" class="row"><select id="setup-network" required disabled><option value="">Select network</option></select><button id="setup-refresh" type="button" class="secondary">Refresh</button></div><small id="setup-scan-status" class="scan-status" role="status"></small>
-<label class="checkbox"><input id="setup-hidden" type="checkbox">Hidden network</label><div id="setup-hidden-row" hidden><label for="setup-ssid">Network name</label><input id="setup-ssid" maxlength="32" disabled></div>
-<div id="setup-wifi-row" hidden><label for="setup-wifi">Wi-Fi password</label><input id="setup-wifi" type="password" maxlength="64" autocomplete="off"><label class="checkbox"><input id="setup-show-wifi" type="checkbox">Show password</label></div><hr><label for="setup-password">Device password <span class="muted">(optional)</span></label><input id="setup-password" type="password" maxlength="128" autocomplete="new-password"><small>Leave empty for no login.</small><div class="actions"><button>Connect</button></div></form></section>
-<section id="unconfigured" class="card narrow" hidden><h2>Wi-Fi setup</h2><p>Join <strong id="setup-name"></strong>, then open <a href="http://192.168.4.1">192.168.4.1</a>.</p></section><section id="connecting" class="card narrow" hidden><h2 id="connecting-title">Connecting…</h2><p id="connecting-status"></p><div id="connection-links" hidden><p><a id="home-address"></a><br><a id="home-ip"></a></p></div><button id="connection-retry" type="button" hidden>Try again</button></section>
-<section id="login" class="card narrow" hidden><h2>Sign in</h2><form id="login-form"><label for="password">Device password</label><input id="password" type="password" autocomplete="current-password"><div class="actions"><button>Sign in</button></div></form></section>
-<div id="dashboard" hidden>
-<section class="card"><div class="row"><div><div class="muted">Mode</div><h1 id="mode">Unavailable</h1></div><span id="freshness" class="pill bad">Waiting for pump data</span></div><div class="grid"><div><div class="muted">Inlet</div><div class="metric"><span id="inlet">—</span><span class="unit">°C</span></div></div><div><div class="muted">Outlet</div><div class="metric"><span id="outlet">—</span><span class="unit">°C</span></div></div></div><small>Target: <strong id="target">—</strong> · Preset: <strong id="preset">—</strong></small></section>
-<section class="card"><h2>Controls</h2><p id="permission" class="muted">Controls disabled</p>
-<form id="mode-form" class="row"><div><label for="mode-input">Mode</label><select id="mode-input"><option value="off">Off</option><option value="heat">Heat</option><option value="cool">Cool</option></select></div><button class="control">Apply mode</button></form>
-<div class="grid"><form id="heat-form"><label for="heat-input">Heating target · °C</label><div class="row"><input id="heat-input" type="number" min="5" max="60" step="0.5" required inputmode="decimal"><button class="control">Set</button></div></form><form id="cool-form"><label for="cool-input">Cooling target · °C</label><div class="row"><input id="cool-input" type="number" min="5" max="60" step="0.5" required inputmode="decimal"><button class="control">Set</button></div></form></div>
-<form id="preset-form" class="row"><div><label for="preset-input">Preset</label><select id="preset-input"><option value="eco">Eco</option><option value="quiet">Quiet</option><option value="turbo">Turbo</option></select></div><button class="control">Apply preset</button></form>
-<hr><small id="transaction">No command result yet.</small></section>
-<section class="card"><details id="settings"><summary>Settings</summary><div class="content"><h2>Control permission</h2><p class="muted">Verify RS485 and relay wiring before enabling controls.</p><button id="writes" class="secondary">Enable controls</button><hr>
-<form id="wifi-form"><h2>Wi-Fi</h2><label for="wifi-network">Network</label><div id="wifi-network-row" class="row"><select id="wifi-network" required disabled><option value="">Select network</option></select><button id="wifi-refresh" type="button" class="secondary">Refresh</button></div><small id="wifi-scan-status" class="scan-status" role="status"></small>
-<label class="checkbox"><input id="wifi-hidden" type="checkbox">Hidden network</label><div id="wifi-hidden-row" hidden><label for="wifi-ssid">Network name</label><input id="wifi-ssid" maxlength="32" disabled></div>
-<div id="wifi-password-row" hidden><label for="wifi-password">Wi-Fi password</label><input id="wifi-password" type="password" maxlength="64" autocomplete="off"><label class="checkbox"><input id="wifi-show-password" type="checkbox">Show password</label></div><div class="actions"><button class="secondary">Connect</button></div></form><hr><form id="device-password-form"><h2>Device password</h2><label for="new-password">New password <span class="muted">(optional)</span></label><input id="new-password" type="password" maxlength="128" autocomplete="new-password"><small>Leave empty to remove the login.</small><div class="actions"><button class="secondary">Save password</button></div></form><hr>
-<form id="tailscale-form"><h2>Tailscale</h2><p id="tailscale-status" class="muted">Disabled</p><a id="tailscale-address" hidden></a><label class="checkbox"><input id="tailscale-enabled" type="checkbox">Enable Tailscale</label><label for="tailscale-key">Auth key</label><input id="tailscale-key" type="password" maxlength="255" autocomplete="off" placeholder="tskey-auth-…"><small>Leave empty to keep the saved key. Save restarts the device. Configure from your home Wi-Fi.</small><label class="checkbox"><input id="tailscale-forget" type="checkbox">Forget saved key and device identity</label><div class="actions"><button class="secondary">Save Tailscale</button></div></form><hr>
-<form id="tailscale-peers-form" hidden><h2>Tailscale devices · 4 slots</h2><p>Up to four devices can access this controller. Slots fill automatically, preferring online devices. Your chosen devices take priority even when offline; unchosen slots stay automatic.</p><div id="tailscale-slots" aria-live="polite"></div><label for="tailscale-peer-0">Preferred device 1 · Tailscale IP</label><input id="tailscale-peer-0" placeholder="Automatic" inputmode="decimal" maxlength="15"><label for="tailscale-peer-1">Preferred device 2 · Tailscale IP</label><input id="tailscale-peer-1" placeholder="Automatic" inputmode="decimal" maxlength="15"><label for="tailscale-peer-2">Preferred device 3 · Tailscale IP</label><input id="tailscale-peer-2" placeholder="Automatic" inputmode="decimal" maxlength="15"><label for="tailscale-peer-3">Preferred device 4 · Tailscale IP</label><input id="tailscale-peer-3" placeholder="Automatic" inputmode="decimal" maxlength="15"><small>Find a device's 100.x IP in the Tailscale app. Leave fields empty for automatic selection. Saving restarts the controller; use your home Wi-Fi.</small><p id="tailscale-peers-result" role="status"></p><div class="actions"><button class="secondary">Save preferred devices</button></div></form><hr>
-<form id="firmware-form"><h2>Firmware update</h2><label for="firmware-file">Firmware .bin</label><input id="firmware-file" type="file" accept=".bin" required><div class="actions"><button class="secondary">Upload firmware</button></div></form><hr>
-<div class="actions"><button id="diagnostics" class="secondary">Download diagnostics</button><button id="logout" class="secondary">Sign out</button></div><small id="version"></small></div></details></section>
-</div>
+  <div id="message" role="status" aria-live="polite" hidden></div>
+
+  <section id="setup" class="card narrow" hidden>
+    <h2>Wi-Fi setup</h2>
+    <form id="setup-form">
+      <label for="setup-network">Network</label>
+      <div id="setup-network-row" class="row">
+        <select id="setup-network" required disabled><option value="">Select network</option></select>
+        <button id="setup-refresh" type="button" class="secondary">Refresh</button>
+      </div>
+      <small id="setup-scan-status" class="scan-status" role="status"></small>
+      <label class="checkbox"><input id="setup-hidden" type="checkbox">Hidden network</label>
+      <div id="setup-hidden-row" hidden>
+        <label for="setup-ssid">Network name</label>
+        <input id="setup-ssid" maxlength="32" disabled>
+      </div>
+      <div id="setup-wifi-row" hidden>
+        <label for="setup-wifi">Wi-Fi password</label>
+        <input id="setup-wifi" type="password" maxlength="64" autocomplete="off">
+        <label class="checkbox"><input id="setup-show-wifi" type="checkbox">Show password</label>
+      </div>
+      <hr>
+      <label for="setup-password">Device password <span class="muted">(optional)</span></label>
+      <input id="setup-password" type="password" maxlength="128" autocomplete="new-password">
+      <small>Leave empty for no login.</small>
+      <div class="actions"><button>Connect</button></div>
+    </form>
+  </section>
+
+  <section id="unconfigured" class="card narrow" hidden>
+    <h2>Wi-Fi setup</h2>
+    <p>Join <strong id="setup-name"></strong> (password: <code>aqualink</code>), then open <a href="http://192.168.4.1">192.168.4.1</a>.</p>
+  </section>
+
+  <section id="connecting" class="card narrow" hidden>
+    <h2 id="connecting-title">Connecting…</h2>
+    <p id="connecting-status"></p>
+    <div id="connection-links" hidden>
+      <p><a id="home-address"></a><br><a id="home-ip"></a></p>
+    </div>
+    <button id="connection-retry" type="button" hidden>Try again</button>
+  </section>
+
+  <section id="login" class="card narrow" hidden>
+    <h2>Sign in</h2>
+    <form id="login-form">
+      <label for="password">Device password</label>
+      <input id="password" type="password" autocomplete="current-password">
+      <div class="actions"><button>Sign in</button></div>
+    </form>
+  </section>
+
+  <div id="dashboard" hidden>
+    <section class="card">
+      <div class="hero-top">
+        <div>
+          <div class="mode-label">Mode</div>
+          <div id="mode" class="mode-value">Unavailable</div>
+        </div>
+        <span id="freshness" class="pill bad">Waiting for pump data</span>
+      </div>
+      <div class="temps">
+        <div class="temp-box">
+          <div class="k">Inlet</div>
+          <div class="metric"><span id="inlet">—</span><span class="unit">°C</span></div>
+        </div>
+        <div class="temp-box">
+          <div class="k">Outlet</div>
+          <div class="metric"><span id="outlet">—</span><span class="unit">°C</span></div>
+        </div>
+      </div>
+      <div class="summary-strip">
+        <span>Target: <strong id="target">—</strong></span>
+        <span>Preset: <strong id="preset">—</strong></span>
+        <span id="delta-wrap" hidden>ΔT: <strong id="delta">—</strong></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Controls</h2>
+      <div id="permission-banner" class="lock-banner">
+        <span id="permission">Controls disabled</span>
+        <button id="unlock-btn" type="button" class="secondary">Enable controls</button>
+      </div>
+
+      <div class="control-group">
+        <span class="group-label">Mode</span>
+        <div class="segmented" role="group" aria-label="Mode">
+          <button id="mode-off" type="button" class="seg-btn control">Off</button>
+          <button id="mode-heat" type="button" class="seg-btn control">Heat</button>
+          <button id="mode-cool" type="button" class="seg-btn control">Cool</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="group-label">Water target</span>
+        <div class="targets-grid">
+          <form id="heat-form" class="target-card">
+            <label for="heat-input">Heating · °C</label>
+            <div class="stepper">
+              <button id="heat-dec" type="button" class="secondary step-btn control" aria-label="Decrease heating target">−</button>
+              <input id="heat-input" type="number" min="5" max="60" step="0.5" required inputmode="decimal">
+              <button id="heat-inc" type="button" class="secondary step-btn control" aria-label="Increase heating target">+</button>
+              <button type="submit" class="apply-btn control">Set</button>
+            </div>
+          </form>
+          <form id="cool-form" class="target-card">
+            <label for="cool-input">Cooling · °C</label>
+            <div class="stepper">
+              <button id="cool-dec" type="button" class="secondary step-btn control" aria-label="Decrease cooling target">−</button>
+              <input id="cool-input" type="number" min="5" max="60" step="0.5" required inputmode="decimal">
+              <button id="cool-inc" type="button" class="secondary step-btn control" aria-label="Increase cooling target">+</button>
+              <button type="submit" class="apply-btn control">Set</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="group-label">Preset</span>
+        <div class="segmented" role="group" aria-label="Preset">
+          <button id="preset-eco" type="button" class="seg-btn control">Eco</button>
+          <button id="preset-quiet" type="button" class="seg-btn control">Quiet</button>
+          <button id="preset-turbo" type="button" class="seg-btn control">Turbo</button>
+        </div>
+      </div>
+
+      <div class="tx-bar">
+        <small id="transaction">No command result yet.</small>
+      </div>
+    </section>
+
+    <section class="card">
+      <details id="settings">
+        <summary>Settings</summary>
+        <div class="content">
+          <div class="setting-box">
+            <h3>Control permission</h3>
+            <p>Verify RS485 and relay wiring before enabling pump controls.</p>
+            <button id="writes" type="button" class="secondary">Enable controls</button>
+          </div>
+
+          <form id="wifi-form" class="setting-box">
+            <h3>Wi-Fi</h3>
+            <label for="wifi-network">Network</label>
+            <div id="wifi-network-row" class="row">
+              <select id="wifi-network" required disabled><option value="">Select network</option></select>
+              <button id="wifi-refresh" type="button" class="secondary">Refresh</button>
+            </div>
+            <small id="wifi-scan-status" class="scan-status" role="status"></small>
+            <label class="checkbox"><input id="wifi-hidden" type="checkbox">Hidden network</label>
+            <div id="wifi-hidden-row" hidden>
+              <label for="wifi-ssid">Network name</label>
+              <input id="wifi-ssid" maxlength="32" disabled>
+            </div>
+            <div id="wifi-password-row" hidden>
+              <label for="wifi-password">Wi-Fi password</label>
+              <input id="wifi-password" type="password" maxlength="64" autocomplete="off">
+              <label class="checkbox"><input id="wifi-show-password" type="checkbox">Show password</label>
+            </div>
+            <div class="actions"><button class="secondary">Connect</button></div>
+          </form>
+
+          <form id="device-password-form" class="setting-box">
+            <h3>Device password</h3>
+            <label for="new-password">New password <span class="muted">(optional)</span></label>
+            <input id="new-password" type="password" maxlength="128" autocomplete="new-password">
+            <small>Leave empty to remove the login.</small>
+            <div class="actions"><button class="secondary">Save password</button></div>
+          </form>
+
+          <form id="tailscale-form" class="setting-box">
+            <h3>Tailscale</h3>
+            <p id="tailscale-status">Disabled</p>
+            <p><a id="tailscale-address" hidden></a></p>
+            <label class="checkbox"><input id="tailscale-enabled" type="checkbox">Enable Tailscale</label>
+            <label for="tailscale-key">Auth key</label>
+            <input id="tailscale-key" type="password" maxlength="255" autocomplete="off" placeholder="tskey-auth-…">
+            <small>Leave empty to keep the saved key. Save restarts the device. Configure from your home Wi-Fi.</small>
+            <label class="checkbox"><input id="tailscale-forget" type="checkbox">Forget saved key and device identity</label>
+            <div class="actions"><button class="secondary">Save Tailscale</button></div>
+          </form>
+
+          <form id="tailscale-peers-form" class="setting-box" hidden>
+            <h3>Tailscale devices · 4 slots</h3>
+            <p>Up to four devices can access this controller. Slots fill automatically, preferring online devices. Your chosen devices take priority even when offline.</p>
+            <div id="tailscale-slots" class="slot-list" aria-live="polite"></div>
+            <div class="peer-grid">
+              <div><label for="tailscale-peer-0">Preferred device 1</label><input id="tailscale-peer-0" placeholder="Automatic" inputmode="decimal" maxlength="15"></div>
+              <div><label for="tailscale-peer-1">Preferred device 2</label><input id="tailscale-peer-1" placeholder="Automatic" inputmode="decimal" maxlength="15"></div>
+              <div><label for="tailscale-peer-2">Preferred device 3</label><input id="tailscale-peer-2" placeholder="Automatic" inputmode="decimal" maxlength="15"></div>
+              <div><label for="tailscale-peer-3">Preferred device 4</label><input id="tailscale-peer-3" placeholder="Automatic" inputmode="decimal" maxlength="15"></div>
+            </div>
+            <small>Find a device's 100.x IP in the Tailscale app. Leave empty for automatic selection. Saving restarts the controller.</small>
+            <p id="tailscale-peers-result" role="status"></p>
+            <div class="actions"><button class="secondary">Save preferred devices</button></div>
+          </form>
+
+          <form id="firmware-form" class="setting-box">
+            <h3>Firmware update</h3>
+            <label for="firmware-file">Firmware .bin</label>
+            <input id="firmware-file" type="file" accept=".bin" required>
+            <div class="actions"><button class="secondary">Upload firmware</button></div>
+          </form>
+
+          <div class="setting-box">
+            <h3>System</h3>
+            <div class="actions">
+              <button id="diagnostics" type="button" class="secondary">Download diagnostics</button>
+              <button id="logout" type="button" class="secondary">Sign out</button>
+            </div>
+            <p style="margin-top:10px;margin-bottom:0"><small id="version"></small></p>
+          </div>
+        </div>
+      </details>
+    </section>
+  </div>
 </main>
+
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 let csrf='',state=null,authenticated=false,polling=false,busy=false,passwordRequired=true,hostname='';
 const scanState={setup:[],wifi:[]},scanRuns={setup:0,wifi:0};
+const modeLabels={off:'Off',heat:'Heat',cool:'Cool'};
+const presetLabels={eco:'Eco',quiet:'Quiet',turbo:'Turbo'};
+
 function message(text){$('message').textContent=text;$('message').hidden=!text;}
 function controls(enabled){document.querySelectorAll('.control').forEach(b=>b.disabled=!enabled||busy);}
-function screen(id){for(const name of ['setup','unconfigured','connecting','login','dashboard'])$(name).hidden=name!==id;$('connection').hidden=id!=='dashboard';}
-async function request(path,body,raw=false,refreshed=false){
- const options={method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:{}};
- if(body!==undefined){options.headers['X-CSRF-Token']=csrf;options.headers['Content-Type']=raw?'application/octet-stream':'application/json';options.body=raw?body:JSON.stringify(body);}
- const controller=new AbortController();options.signal=controller.signal;
- const timeout=setTimeout(()=>controller.abort(),raw?180000:5000);
- try{
- const response=await fetch(path,options);const result=await response.json();
- if(!response.ok){
-  if(response.status===401&&authenticated){
-   if(!passwordRequired&&body===undefined&&path!=='/api/session'&&!refreshed){csrf=(await request('/api/session')).csrf;return request(path,undefined,false,true);}
-   authenticated=false;screen('login');
-  }
-  throw Error(result.error||'Request failed');
- }
- return result;
- }finally{clearTimeout(timeout);}
+function screen(id){
+  for(const name of ['setup','unconfigured','connecting','login','dashboard'])$(name).hidden=name!==id;
+  $('connection').hidden=id!=='dashboard';
 }
-async function action(fn){if(busy)return;busy=true;controls(false);try{await fn();}catch(e){message(e.message);}finally{busy=false;controls(!!state?.writable);}}
+
+async function request(path,body,raw=false,refreshed=false){
+  const options={method:body===undefined?'GET':'POST',credentials:'same-origin',cache:'no-store',headers:{}};
+  if(body!==undefined){
+    options.headers['X-CSRF-Token']=csrf;
+    options.headers['Content-Type']=raw?'application/octet-stream':'application/json';
+    options.body=raw?body:JSON.stringify(body);
+  }
+  const controller=new AbortController();
+  options.signal=controller.signal;
+  const timeout=setTimeout(()=>controller.abort(),raw?180000:5000);
+  try{
+    const response=await fetch(path,options);
+    const result=await response.json();
+    if(!response.ok){
+      if(response.status===401&&authenticated){
+        if(!passwordRequired&&body===undefined&&path!=='/api/session'&&!refreshed){
+          csrf=(await request('/api/session')).csrf;
+          return request(path,undefined,false,true);
+        }
+        authenticated=false;screen('login');
+      }
+      throw Error(result.error||'Request failed');
+    }
+    return result;
+  }finally{clearTimeout(timeout);}
+}
+
+async function action(fn){
+  if(busy)return;
+  busy=true;controls(false);
+  try{await fn();}catch(e){message(e.message);}finally{busy=false;controls(!!state?.writable);}
+}
+
 function wifiPasswordId(prefix){return prefix==='setup'?'setup-wifi':'wifi-password';}
 function networkSelection(prefix){return $(prefix+'-hidden').checked?$(prefix+'-ssid').value:$(prefix+'-network').value;}
 function updateNetworkFields(prefix){
- const hidden=$(prefix+'-hidden').checked,input=$(prefix+'-ssid'),select=$(prefix+'-network');
- $(prefix+'-hidden-row').hidden=!hidden;$(prefix+'-network-row').hidden=hidden;input.disabled=!hidden;input.required=hidden;select.required=!hidden;
- const network=scanState[prefix].find(n=>n.ssid===select.value),secured=!!network?.secured;
- const password=$(wifiPasswordId(prefix));$(wifiPasswordId(prefix)+'-row').hidden=!(hidden||secured);
- password.required=!hidden&&secured;
- if(!hidden&&!secured)password.value='';
+  const hidden=$(prefix+'-hidden').checked,input=$(prefix+'-ssid'),select=$(prefix+'-network');
+  $(prefix+'-hidden-row').hidden=!hidden;
+  $(prefix+'-network-row').hidden=hidden;
+  input.disabled=!hidden;input.required=hidden;select.required=!hidden;
+  const network=scanState[prefix].find(n=>n.ssid===select.value),secured=!!network?.secured;
+  const password=$(wifiPasswordId(prefix));
+  $(wifiPasswordId(prefix)+'-row').hidden=!(hidden||secured);
+  password.required=!hidden&&secured;
+  if(!hidden&&!secured)password.value='';
 }
+
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function scanNetworks(prefix){
- const run=++scanRuns[prefix],select=$(prefix+'-network'),refresh=$(prefix+'-refresh'),status=$(prefix+'-scan-status');
- refresh.disabled=true;status.textContent='Scanning…';
- try{
-  let result=await request('/api/wifi/networks',{});
-  for(let i=0;result.scanning&&i<25;++i){await delay(400);result=await request('/api/wifi/networks');}
-  if(run!==scanRuns[prefix])return;
-  if(result.scanning||result.error||!result.ready)throw Error('Scan failed. Try Refresh.');
-  const previous=select.value;scanState[prefix]=result.networks;
-  select.replaceChildren();const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Select network';select.appendChild(placeholder);
-  for(const network of result.networks){const option=document.createElement('option');option.value=network.ssid;option.textContent=network.ssid;select.appendChild(option);}
-  select.value=result.networks.some(n=>n.ssid===previous)?previous:'';select.disabled=false;
-  status.textContent=result.networks.length?'':'No networks found. Try Refresh.';updateNetworkFields(prefix);
- }catch(e){if(run===scanRuns[prefix])status.textContent=e.message;}finally{if(run===scanRuns[prefix])refresh.disabled=false;}
+  const run=++scanRuns[prefix],select=$(prefix+'-network'),refresh=$(prefix+'-refresh'),status=$(prefix+'-scan-status');
+  refresh.disabled=true;status.textContent='Scanning…';
+  try{
+    let result=await request('/api/wifi/networks',{});
+    for(let i=0;result.scanning&&i<25;++i){await delay(400);result=await request('/api/wifi/networks');}
+    if(run!==scanRuns[prefix])return;
+    if(result.scanning||result.error||!result.ready)throw Error('Scan failed. Try Refresh.');
+    const previous=select.value;scanState[prefix]=result.networks;
+    select.replaceChildren();
+    const placeholder=document.createElement('option');
+    placeholder.value='';placeholder.textContent='Select network';
+    select.appendChild(placeholder);
+    for(const network of result.networks){
+      const option=document.createElement('option');
+      option.value=network.ssid;option.textContent=network.ssid;
+      select.appendChild(option);
+    }
+    select.value=result.networks.some(n=>n.ssid===previous)?previous:'';
+    select.disabled=false;
+    status.textContent=result.networks.length?'':'No networks found. Try Refresh.';
+    updateNetworkFields(prefix);
+  }catch(e){
+    if(run===scanRuns[prefix])status.textContent=e.message;
+  }finally{
+    if(run===scanRuns[prefix])refresh.disabled=false;
+  }
 }
+
 for(const prefix of ['setup','wifi']){
- $(prefix+'-hidden').onchange=()=>updateNetworkFields(prefix);
- $(prefix+'-network').onchange=()=>updateNetworkFields(prefix);
- $(prefix+'-refresh').onclick=()=>scanNetworks(prefix);
+  $(prefix+'-hidden').onchange=()=>updateNetworkFields(prefix);
+  $(prefix+'-network').onchange=()=>updateNetworkFields(prefix);
+  $(prefix+'-refresh').onclick=()=>scanNetworks(prefix);
 }
 $('settings').ontoggle=()=>{if($('settings').open&&authenticated&&!scanState.wifi.length)scanNetworks('wifi');};
+
 function format(value){return value==null?'—':(value/100).toFixed(1);}
 const results=['No commands sent','Pending','Confirmed','Expired','Rejected','Uncertain — check the pump before retrying','Mismatch','Disconnected','Timed out'];
 const phases=['Ready','Settling','Waiting for acknowledgement','Restoring remote','Confirming'];
-function update(s){
- state=s;$('connection').textContent='Connected';$('mode').textContent=s.observed.mode||'Unavailable';
- $('inlet').textContent=format(s.observed.inlet_centiC);$('outlet').textContent=format(s.observed.outlet_centiC);
- $('target').textContent=format(s.observed.water_target_centiC)+' °C';$('preset').textContent=s.observed.preset||'Unavailable';
- $('freshness').textContent=s.data_fresh?'Live':'No pump data';$('freshness').className='pill'+(s.data_fresh?'':' bad');
- $('permission').textContent=s.writes_enabled?'Controls enabled':'Controls disabled';$('writes').textContent=s.writes_enabled?'Disable controls':'Enable controls';
- $('transaction').textContent=(s.phase?phases[s.phase]+' · ':'')+(results[s.result]||'Unknown result');
- for(const mode of ['heat','cool']){const input=$(mode+'-input');if(document.activeElement!==input&&!input.value&&s[mode+'_target_centiC']!=null)input.value=s[mode+'_target_centiC']/100;}
- $('version').textContent='Version '+s.version;controls(s.writable);
- if(s.tailscale){const t=s.tailscale;$('tailscale-status').textContent=t.state.replaceAll('_',' ');if(!$('tailscale-enabled').dataset.loaded){$('tailscale-enabled').checked=t.enabled;$('tailscale-enabled').dataset.loaded='1';}$('tailscale-address').hidden=!t.ip;$('tailscale-address').textContent=t.ip?'http://'+t.ip:'';$('tailscale-address').href=t.ip?'http://'+t.ip:'#';$('tailscale-peers-form').hidden=!t.has_key;
- for(let i=0;i<4;i++){const input=$('tailscale-peer-'+i);if(!input.dataset.loaded){input.value=t.preferred_peers?.[i]||'';input.dataset.loaded='1';}}
- $('tailscale-slots').replaceChildren();for(const p of t.peer_slots||[]){const row=document.createElement('p');row.textContent=(p.name||p.ip)+' · '+p.ip+' · '+(p.online?'Online':'Offline')+' · '+(p.preferred?'Chosen':'Automatic');$('tailscale-slots').appendChild(row);}}
-}
-async function poll(){if(!authenticated||document.hidden||polling||busy)return;polling=true;try{update(await request('/api/status'));}catch(e){controls(false);state=null;$('connection').textContent='Disconnected';$('inlet').textContent=$('outlet').textContent='—';$('mode').textContent='Unavailable';$('target').textContent=$('preset').textContent='Unavailable';$('freshness').textContent='Connection lost';$('freshness').className='pill bad';message(e.message);}finally{polling=false;}}
-async function command(control,value){await request('/api/command',{control,value});message('Command queued — waiting for confirmation.');}
-for(const [id,control,input,numeric] of [['mode-form','mode','mode-input',false],['heat-form','heat_setpoint','heat-input',true],['cool-form','cool_setpoint','cool-input',true],['preset-form','preset','preset-input',false]])$(id).onsubmit=e=>{e.preventDefault();action(()=>command(control,numeric?Number($(input).value):$(input).value));};
-$('login-form').onsubmit=e=>{e.preventDefault();action(async()=>{const result=await request('/api/login',{password:$('password').value});$('password').value='';csrf=result.csrf;authenticated=true;message('');screen('dashboard');update(await request('/api/status'));});};
-let connectionRun=0,retryForm='setup';
-const connectionErrors={authentication_failed:'Authentication failed. Check the Wi-Fi password.',network_not_found:'Network not found. Check the network name or try scanning again.',connection_timeout:'The connection timed out before an IP address was obtained.',storage_failed:'The connection settings could not be saved.',busy:'The device is busy. Try again.'};
-async function showConnecting(attempt,form){
- const run=++connectionRun;retryForm=form;screen('connecting');message('');
- $('connecting-title').textContent='Connecting…';$('connecting-status').textContent='Waiting for Wi-Fi authentication and an IP address.';
- $('connection-links').hidden=true;$('connection-retry').hidden=true;
- $('home-address').removeAttribute('href');$('home-address').textContent='';
- $('home-ip').removeAttribute('href');$('home-ip').textContent='';
- const started=Date.now();
- while(run===connectionRun&&Date.now()-started<45000){
-  try{
-   const info=await request('/api/info'),network=info.network;
-   if(network&&network.attempt===attempt){
-    if(network.state==='failed'){
-     $('connecting-title').textContent='Could not connect';$('connecting-status').textContent=connectionErrors[network.error]||'Wi-Fi connection failed.';$('connection-retry').hidden=false;return;
-    }
-    if(network.state==='connected'&&network.connected&&network.ip&&network.ip!=='0.0.0.0'){
-     $('connecting-title').textContent='Connected';$('connecting-status').textContent='Connection verified. Join your Wi-Fi, then open either address below. The setup hotspot will close shortly.';
-     $('home-address').href='http://'+hostname+'.local';$('home-address').textContent=hostname+'.local';
-     $('home-ip').href='http://'+network.ip;$('home-ip').textContent=network.ip;$('connection-links').hidden=false;
-     $('setup-password').value=$('setup-wifi').value=$('wifi-password').value='';return;
-    }
-   }
-  }catch{}
-  await delay(800);
- }
- if(run===connectionRun){$('connecting-title').textContent='Connection not verified';$('connecting-status').textContent='No successful connection was confirmed. Rejoin the setup Wi-Fi and try again.';$('connection-retry').hidden=false;}
-}
-$('connection-retry').onclick=()=>action(async()=>{
- ++connectionRun;message('');
- const info=await request('/api/info');
- if(retryForm==='setup'&&!info.configured){screen('setup');if(!scanState.setup.length)await scanNetworks('setup');return;}
- await init();
- if(authenticated){$('settings').open=true;$('wifi-form').scrollIntoView({behavior:'smooth'});}
-});
-$('setup-form').onsubmit=e=>{e.preventDefault();action(async()=>{
- const ssid=networkSelection('setup');if(!ssid)throw Error('Select a network.');
- const result=await request('/api/setup',{ssid,wifi_password:$('setup-wifi').value,password:$('setup-password').value});
- if(!Number.isInteger(result.attempt)||result.connected!==false)throw Error('The device did not start a connection attempt.');
- showConnecting(result.attempt,'setup');
-});};
-$('wifi-form').onsubmit=e=>{e.preventDefault();action(async()=>{
- const ssid=networkSelection('wifi');if(!ssid)throw Error('Select a network.');
- const result=await request('/api/settings/wifi',{ssid,wifi_password:$('wifi-password').value});
- if(!Number.isInteger(result.attempt)||result.connected!==false)throw Error('The device did not start a connection attempt.');
- showConnecting(result.attempt,'wifi');
-});};
-for(const [toggle,input] of [['setup-show-wifi','setup-wifi'],['wifi-show-password','wifi-password']])$(toggle).onchange=()=>{$(input).type=$(toggle).checked?'text':'password';};
 
-$('writes').onclick=()=>action(async()=>{const enabled=!state?.writes_enabled;if(enabled&&!confirm('Enable pump controls?'))return;await request('/api/settings/writes',{enabled});message(enabled?'Controls enabled.':'Controls disabled.');});
-$('device-password-form').onsubmit=e=>{e.preventDefault();action(async()=>{await request('/api/settings/password',{password:$('new-password').value});$('new-password').value='';authenticated=false;csrf='';message('Password saved.');await init();});};
-$('tailscale-form').onsubmit=e=>{e.preventDefault();action(async()=>{const status=$('tailscale-status');status.textContent='Saving…';try{await request('/api/settings/tailscale',{enabled:$('tailscale-enabled').checked,auth_key:$('tailscale-key').value.trim(),forget:$('tailscale-forget').checked});$('tailscale-key').value='';authenticated=false;status.textContent='Saved. Restarting; reload in one minute.';message(status.textContent);}catch(error){status.textContent='Not saved: '+error.message;throw error;}});};
-$('tailscale-peers-form').onsubmit=e=>{e.preventDefault();action(async()=>{const result=$('tailscale-peers-result');try{const preferred_peers=Array.from({length:4},(_,i)=>$('tailscale-peer-'+i).value.trim());if(new Set(preferred_peers.filter(Boolean)).size!==preferred_peers.filter(Boolean).length)throw Error('Choose each device only once.');result.textContent='Saving…';await request('/api/settings/tailscale/peers',{preferred_peers});authenticated=false;result.textContent='Saved. Restarting; reload in one minute.';}catch(error){result.textContent='Not saved: '+error.message;throw error;}});};
-$('firmware-form').onsubmit=e=>{e.preventDefault();action(async()=>{const file=$('firmware-file').files[0];if(!file||file.size>1677721)throw Error('Choose a valid HaierSAC3.bin file.');message('Uploading…');await request('/api/firmware',file,true);authenticated=false;controls(false);message('Update accepted. Wait one minute, then reload.');});};
-$('diagnostics').onclick=()=>action(async()=>{const trace=await request('/api/trace');const url=URL.createObjectURL(new Blob([JSON.stringify(trace,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='haier-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-$('logout').onclick=()=>action(async()=>{await request('/api/logout',{});authenticated=false;state=null;csrf='';screen('login');message('');});
-async function init(){
- try{
-  const info=await request('/api/info');hostname=info.hostname;passwordRequired=info.password_required!==false;
-  $('setup-name').textContent=hostname;$('logout').hidden=!passwordRequired;
-  if(info.on_setup_network&&info.network?.attempt&&['connecting','connected'].includes(info.network.state)){
-   showConnecting(info.network.attempt,info.configured?'wifi':'setup');return;
+function syncControls(s){
+  const m=s.observed?.mode||'',p=s.observed?.preset||'';
+  for(const k of ['off','heat','cool']){
+    $('mode-'+k).className='seg-btn control'+(m===k?' active '+k:'');
   }
-  if(!info.configured){screen(info.setup_allowed?'setup':'unconfigured');if(info.setup_allowed)await scanNetworks('setup');return;}
-  try{csrf=(await request('/api/session')).csrf;authenticated=true;screen('dashboard');update(await request('/api/status'));}catch{authenticated=false;screen('login');}
- }catch(e){message(e.message);$('connection').textContent='Disconnected';}
+  for(const k of ['eco','quiet','turbo']){
+    $('preset-'+k).className='seg-btn control'+(p===k?' active':'');
+  }
+  $('heat-form').className='target-card'+(m==='heat'?' active-heat':'');
+  $('cool-form').className='target-card'+(m==='cool'?' active-cool':'');
+  for(const mode of ['heat','cool']){
+    const input=$(mode+'-input');
+    const raw=s[mode+'_target_centiC']!=null?s[mode+'_target_centiC']:(m===mode?s.observed?.water_target_centiC:null);
+    if(document.activeElement!==input&&!input.dataset.dirty&&raw!=null){
+      input.value=(raw/100).toFixed(1);
+    }
+  }
 }
-setInterval(poll,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});init();
 
-</script></html>
+function update(s){
+  state=s;
+  const m=s.observed?.mode||'',p=s.observed?.preset||'';
+  $('connection').textContent='Connected';
+  $('connection').className='pill';
+  $('mode').textContent=modeLabels[m]||'Unavailable';
+  $('mode').className='mode-value'+(m?' '+m:'');
+  $('inlet').textContent=format(s.observed?.inlet_centiC);
+  $('outlet').textContent=format(s.observed?.outlet_centiC);
+  const hasDelta=s.observed?.inlet_centiC!=null&&s.observed?.outlet_centiC!=null;
+  $('delta-wrap').hidden=!hasDelta;
+  if(hasDelta){
+    const diff=(s.observed.outlet_centiC-s.observed.inlet_centiC)/100;
+    $('delta').textContent=(diff>=0?'+':'')+diff.toFixed(1)+' °C';
+  }
+  $('target').textContent=format(s.observed?.water_target_centiC)+' °C';
+  $('preset').textContent=presetLabels[p]||'Unavailable';
+  $('freshness').textContent=s.data_fresh?'Live':'No pump data';
+  $('freshness').className='pill'+(s.data_fresh?'':' bad');
+  $('permission').textContent=s.writes_enabled?'Controls enabled':'Controls disabled (read-only)';
+  $('permission-banner').hidden=!!s.writes_enabled;
+  $('writes').textContent=s.writes_enabled?'Disable controls':'Enable controls';
+  $('transaction').textContent=(s.phase?phases[s.phase]+' · ':'')+(results[s.result]||'Unknown result');
+  syncControls(s);
+  $('version').textContent='Version '+(s.version||'—');
+  controls(s.writable);
+  if(s.tailscale){
+    const t=s.tailscale;
+    $('tailscale-status').textContent=t.state.replaceAll('_',' ');
+    if(!$('tailscale-enabled').dataset.loaded){
+      $('tailscale-enabled').checked=t.enabled;
+      $('tailscale-enabled').dataset.loaded='1';
+    }
+    $('tailscale-address').hidden=!t.ip;
+    $('tailscale-address').textContent=t.ip?'http://'+t.ip:'';
+    $('tailscale-address').href=t.ip?'http://'+t.ip:'#';
+    $('tailscale-peers-form').hidden=!t.has_key;
+    for(let i=0;i<4;i++){
+      const input=$('tailscale-peer-'+i);
+      if(!input.dataset.loaded){
+        input.value=t.preferred_peers?.[i]||'';
+        input.dataset.loaded='1';
+      }
+    }
+    $('tailscale-slots').replaceChildren();
+    for(const peer of t.peer_slots||[]){
+      const row=document.createElement('p');
+      row.textContent=(peer.name||peer.ip)+' · '+peer.ip+' · '+(peer.online?'Online':'Offline')+' · '+(peer.preferred?'Chosen':'Automatic');
+      $('tailscale-slots').appendChild(row);
+    }
+  }
+}
+
+async function poll(){
+  if(!authenticated||document.hidden||polling||busy)return;
+  polling=true;
+  try{
+    update(await request('/api/status'));
+  }catch(e){
+    controls(false);state=null;
+    $('connection').textContent='Disconnected';
+    $('connection').className='pill bad';
+    $('inlet').textContent=$('outlet').textContent='—';
+    $('delta-wrap').hidden=true;
+    $('mode').textContent='Unavailable';
+    $('mode').className='mode-value';
+    $('target').textContent=$('preset').textContent='Unavailable';
+    $('freshness').textContent='Connection lost';
+    $('freshness').className='pill bad';
+    message(e.message);
+  }finally{polling=false;}
+}
+
+async function command(control,value){
+  await request('/api/command',{control,value});
+  message('Command queued — waiting for confirmation.');
+}
+
+for(const k of ['off','heat','cool']){
+  $('mode-'+k).onclick=()=>action(()=>command('mode',k));
+}
+for(const k of ['eco','quiet','turbo']){
+  $('preset-'+k).onclick=()=>action(()=>command('preset',k));
+}
+
+function stepTarget(mode,delta){
+  const input=$(mode+'-input');
+  const current=Number(input.value);
+  const base=Number.isFinite(current)&&input.value!==''?current:(mode==='heat'?35:18);
+  const next=Math.max(5,Math.min(60,Math.round((base+delta)*2)/2));
+  input.value=next.toFixed(1);
+  input.dataset.dirty='1';
+}
+for(const mode of ['heat','cool']){
+  $(mode+'-dec').onclick=()=>stepTarget(mode,-0.5);
+  $(mode+'-inc').onclick=()=>stepTarget(mode,0.5);
+  $(mode+'-input').oninput=()=>{$(mode+'-input').dataset.dirty='1';};
+  $(mode+'-form').onsubmit=e=>{
+    e.preventDefault();
+    const val=Number($(mode+'-input').value);
+    delete $(mode+'-input').dataset.dirty;
+    action(()=>command(mode+'_setpoint',val));
+  };
+}
+
+async function toggleWrites(){
+  const enabled=!state?.writes_enabled;
+  if(enabled&&!confirm('Enable pump controls?'))return;
+  await request('/api/settings/writes',{enabled});
+  message(enabled?'Controls enabled.':'Controls disabled.');
+  update(await request('/api/status'));
+}
+$('writes').onclick=()=>action(toggleWrites);
+$('unlock-btn').onclick=()=>action(toggleWrites);
+
+$('login-form').onsubmit=e=>{
+  e.preventDefault();
+  action(async()=>{
+    const result=await request('/api/login',{password:$('password').value});
+    $('password').value='';csrf=result.csrf;authenticated=true;message('');
+    screen('dashboard');update(await request('/api/status'));
+  });
+};
+
+let connectionRun=0,retryForm='setup';
+const connectionErrors={
+  authentication_failed:'Authentication failed. Check the Wi-Fi password.',
+  network_not_found:'Network not found. Check the network name or try scanning again.',
+  connection_timeout:'The connection timed out before an IP address was obtained.',
+  storage_failed:'The connection settings could not be saved.',
+  busy:'The device is busy. Try again.'
+};
+async function showConnecting(attempt,form){
+  const run=++connectionRun;retryForm=form;screen('connecting');message('');
+  $('connecting-title').textContent='Connecting…';
+  $('connecting-status').textContent='Waiting for Wi-Fi authentication and an IP address.';
+  $('connection-links').hidden=true;$('connection-retry').hidden=true;
+  $('home-address').removeAttribute('href');$('home-address').textContent='';
+  $('home-ip').removeAttribute('href');$('home-ip').textContent='';
+  const started=Date.now();
+  while(run===connectionRun&&Date.now()-started<45000){
+    try{
+      const info=await request('/api/info'),network=info.network;
+      if(network&&network.attempt===attempt){
+        if(network.state==='failed'){
+          $('connecting-title').textContent='Could not connect';
+          $('connecting-status').textContent=connectionErrors[network.error]||'Wi-Fi connection failed.';
+          $('connection-retry').hidden=false;return;
+        }
+        if(network.state==='connected'&&network.connected&&network.ip&&network.ip!=='0.0.0.0'){
+          $('connecting-title').textContent='Connected';
+          $('connecting-status').textContent='Connection verified. Join your Wi-Fi, then open either address below. The setup hotspot will close shortly.';
+          $('home-address').href='http://'+hostname+'.local';$('home-address').textContent=hostname+'.local';
+          $('home-ip').href='http://'+network.ip;$('home-ip').textContent=network.ip;
+          $('connection-links').hidden=false;
+          $('setup-password').value=$('setup-wifi').value=$('wifi-password').value='';return;
+        }
+      }
+    }catch{}
+    await delay(800);
+  }
+  if(run===connectionRun){
+    $('connecting-title').textContent='Connection not verified';
+    $('connecting-status').textContent='No successful connection was confirmed. Rejoin the setup Wi-Fi and try again.';
+    $('connection-retry').hidden=false;
+  }
+}
+
+$('connection-retry').onclick=()=>action(async()=>{
+  ++connectionRun;message('');
+  const info=await request('/api/info');
+  if(retryForm==='setup'&&!info.configured){
+    screen('setup');if(!scanState.setup.length)await scanNetworks('setup');return;
+  }
+  await init();
+  if(authenticated){$('settings').open=true;$('wifi-form').scrollIntoView({behavior:'smooth'});}
+});
+
+$('setup-form').onsubmit=e=>{
+  e.preventDefault();
+  action(async()=>{
+    const ssid=networkSelection('setup');if(!ssid)throw Error('Select a network.');
+    const result=await request('/api/setup',{ssid,wifi_password:$('setup-wifi').value,password:$('setup-password').value});
+    if(!Number.isInteger(result.attempt)||result.connected!==false)throw Error('The device did not start a connection attempt.');
+    showConnecting(result.attempt,'setup');
+  });
+};
+
+$('wifi-form').onsubmit=e=>{
+  e.preventDefault();
+  action(async()=>{
+    const ssid=networkSelection('wifi');if(!ssid)throw Error('Select a network.');
+    const result=await request('/api/settings/wifi',{ssid,wifi_password:$('wifi-password').value});
+    if(!Number.isInteger(result.attempt)||result.connected!==false)throw Error('The device did not start a connection attempt.');
+    showConnecting(result.attempt,'wifi');
+  });
+};
+
+for(const [toggle,input] of [['setup-show-wifi','setup-wifi'],['wifi-show-password','wifi-password']]){
+  $(toggle).onchange=()=>{$(input).type=$(toggle).checked?'text':'password';};
+}
+
+$('device-password-form').onsubmit=e=>{
+  e.preventDefault();
+  action(async()=>{
+    await request('/api/settings/password',{password:$('new-password').value});
+    $('new-password').value='';authenticated=false;csrf='';
+    message('Password saved.');await init();
+  });
+};
+
+$('tailscale-form').onsubmit=e=>{
+  e.preventDefault();
+  action(async()=>{
+    const status=$('tailscale-status');status.textContent='Saving…';
+    try{
+      await request('/api/settings/tailscale',{
+        enabled:$('tailscale-enabled').checked,
+        auth_key:$('tailscale-key').value.trim(),
+        forget:$('tailscale-forget').checked
+      });
+      $('tailscale-key').value='';authenticated=false;
+      status.textContent='Saved. Restarting; reload in one minute.';
+      message(status.textContent);
+    }catch(error){
+      status.textContent='Not saved: '+error.message;throw error;
+    }
+  });
+};
+
+$('tailscale-peers-form').onsubmit=e=>{
+  e.preventDefault();
+  action(async()=>{
+    const result=$('tailscale-peers-result');
+    try{
+      const preferred_peers=Array.from({length:4},(_,i)=>$('tailscale-peer-'+i).value.trim());
+      if(new Set(preferred_peers.filter(Boolean)).size!==preferred_peers.filter(Boolean).length){
+        throw Error('Choose each device only once.');
+      }
+      result.textContent='Saving…';
+      await request('/api/settings/tailscale/peers',{preferred_peers});
+      authenticated=false;
+      result.textContent='Saved. Restarting; reload in one minute.';
+    }catch(error){
+      result.textContent='Not saved: '+error.message;throw error;
+    }
+  });
+};
+
+$('firmware-form').onsubmit=e=>{
+  e.preventDefault();
+  action(async()=>{
+    const file=$('firmware-file').files[0];
+    if(!file||file.size>1677721)throw Error('Choose a valid HaierSAC3.bin file.');
+    message('Uploading…');
+    await request('/api/firmware',file,true);
+    authenticated=false;controls(false);
+    message('Update accepted. Wait one minute, then reload.');
+  });
+};
+
+$('diagnostics').onclick=()=>action(async()=>{
+  const trace=await request('/api/trace');
+  const url=URL.createObjectURL(new Blob([JSON.stringify(trace,null,2)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='haier-diagnostics.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+
+$('logout').onclick=()=>action(async()=>{
+  await request('/api/logout',{});
+  authenticated=false;state=null;csrf='';screen('login');message('');
+});
+
+async function init(){
+  try{
+    const info=await request('/api/info');
+    hostname=info.hostname;
+    passwordRequired=info.password_required!==false;
+    $('setup-name').textContent=hostname;
+    $('logout').hidden=!passwordRequired;
+    if(info.on_setup_network&&info.network?.attempt&&['connecting','connected'].includes(info.network.state)){
+      showConnecting(info.network.attempt,info.configured?'wifi':'setup');return;
+    }
+    if(!info.configured){
+      screen(info.setup_allowed?'setup':'unconfigured');
+      if(info.setup_allowed)await scanNetworks('setup');
+      return;
+    }
+    try{
+      csrf=(await request('/api/session')).csrf;
+      authenticated=true;screen('dashboard');
+      update(await request('/api/status'));
+    }catch{
+      authenticated=false;screen('login');
+    }
+  }catch(e){
+    message(e.message);
+    $('connection').textContent='Disconnected';
+    $('connection').className='pill bad';
+  }
+}
+
+setInterval(poll,2000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
+init();
+</script>
+</body>
+</html>

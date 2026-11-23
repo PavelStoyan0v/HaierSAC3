@@ -16,6 +16,7 @@
 #include "esp_heap_caps.h"
 #include "esp_http_server.h"
 #include "esp_image_format.h"
+#include "esp_log.h"
 #include "esp_netif.h"
 #include "esp_ota_ops.h"
 #include "esp_random.h"
@@ -153,12 +154,52 @@ bool wifi_valid(const char *ssid,const char *password) {
 bool quiesce() {
     return bus_begin_maintenance();
 }
+esp_err_t captive_redirect(httpd_req_t *r) {
+    static constexpr char body[]="<a href=\"http://192.168.4.1/\">Open Haier AquaLink</a>";
+    httpd_resp_set_status(r,"302 Found");
+    httpd_resp_set_type(r,"text/html; charset=utf-8");
+    httpd_resp_set_hdr(r,"Location","http://192.168.4.1/");
+    httpd_resp_set_hdr(r,"Cache-Control","no-store");
+    httpd_resp_set_hdr(r,"Connection","close");
+    return httpd_resp_send(r,body,sizeof(body)-1);
+}
 esp_err_t home(httpd_req_t *r) {
+    if(from_setup_ap(r)) {
+        char host[96]{};
+        if(httpd_req_get_hdr_value_str(r,"Host",host,sizeof(host))==ESP_OK && std::strcmp(host,"192.168.4.1")!=0) {
+            return captive_redirect(r);
+        }
+    }
     httpd_resp_set_type(r,"text/html; charset=utf-8"); httpd_resp_set_hdr(r,"Content-Encoding","gzip");
     httpd_resp_set_hdr(r,"Cache-Control","no-cache");
     httpd_resp_set_hdr(r,"X-Content-Type-Options","nosniff");
     httpd_resp_set_hdr(r,"Content-Security-Policy","default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'");
     return httpd_resp_send(r,reinterpret_cast<const char *>(web_asset),sizeof(web_asset));
+}
+esp_err_t manifest(httpd_req_t *r) {
+    static constexpr char body[]=
+        "{\"name\":\"Haier AquaLink\",\"short_name\":\"AquaLink\",\"start_url\":\"/\",\"display\":\"standalone\","
+        "\"background_color\":\"#f2f5f8\",\"theme_color\":\"#0f2433\","
+        "\"icons\":[{\"src\":\"/icon.svg\",\"sizes\":\"any\",\"type\":\"image/svg+xml\",\"purpose\":\"any maskable\"}]}";
+    httpd_resp_set_type(r,"application/manifest+json");
+    httpd_resp_set_hdr(r,"Cache-Control","public, max-age=86400");
+    return httpd_resp_send(r,body,sizeof(body)-1);
+}
+esp_err_t icon(httpd_req_t *r) {
+    static constexpr char svg[]=
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\">"
+        "<rect width=\"128\" height=\"128\" rx=\"28\" fill=\"#0f2433\"/>"
+        "<path d=\"M64 20C64 20 30 58 30 80a34 34 0 0 0 68 0C98 58 64 20 64 20z\" fill=\"#2ea8e6\"/>"
+        "<path d=\"M46 84c6-6 12-6 18 0s12 6 18 0\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"7\" stroke-linecap=\"round\"/>"
+        "<circle cx=\"64\" cy=\"58\" r=\"8\" fill=\"#f97316\"/>"
+        "</svg>";
+    httpd_resp_set_type(r,"image/svg+xml");
+    httpd_resp_set_hdr(r,"Cache-Control","public, max-age=86400");
+    return httpd_resp_send(r,svg,sizeof(svg)-1);
+}
+esp_err_t captive_or_not_found(httpd_req_t *r,httpd_err_code_t err) {
+    if(from_setup_ap(r) && std::strncmp(r->uri,"/api/",5)!=0) return captive_redirect(r);
+    return error(r,err==HTTPD_405_METHOD_NOT_ALLOWED?"405 Method Not Allowed":"404 Not Found","Not found");
 }
 esp_err_t info(httpd_req_t *r) {
     Json j(cJSON_CreateObject(),cJSON_Delete);
@@ -491,18 +532,21 @@ void server_start() {
     boot_pending=esp_ota_get_state_partition(esp_ota_get_running_partition(),&state)==ESP_OK && state==ESP_OTA_IMG_PENDING_VERIFY;
     if(boot_pending) ESP_ERROR_CHECK(bus_begin_maintenance()?ESP_OK:ESP_FAIL);
     httpd_config_t config=HTTPD_DEFAULT_CONFIG(); config.server_port=80; config.stack_size=12288;
-    config.max_uri_handlers=20; config.max_open_sockets=5; config.lru_purge_enable=true;
+    config.max_uri_handlers=24; config.max_open_sockets=7; config.lru_purge_enable=true;
     config.recv_wait_timeout=5; config.send_wait_timeout=5;
     httpd_handle_t server=nullptr; ESP_ERROR_CHECK(httpd_start(&server,&config));
     auto route=[&](const char *uri,httpd_method_t method,esp_err_t(*handler)(httpd_req_t *)) {
         httpd_uri_t descriptor{}; descriptor.uri=uri; descriptor.method=method; descriptor.handler=handler;
         ESP_ERROR_CHECK(httpd_register_uri_handler(server,&descriptor));
     };
-    route("/",HTTP_GET,home); route("/api/info",HTTP_GET,info);
+    route("/",HTTP_GET,home); route("/manifest.webmanifest",HTTP_GET,manifest); route("/icon.svg",HTTP_GET,icon);
+    route("/api/info",HTTP_GET,info);
     route("/api/setup",HTTP_POST,setup); route("/api/login",HTTP_POST,login);
     route("/api/wifi/networks",HTTP_GET,scan_networks); route("/api/wifi/networks",HTTP_POST,scan_networks);
     for(const char *uri:{"/api/session","/api/status","/api/trace"}) route(uri,HTTP_GET,api);
     for(const char *uri:{"/api/logout","/api/command","/api/settings/writes","/api/settings/wifi","/api/settings/password","/api/settings/tailscale","/api/settings/tailscale/peers","/api/firmware"}) route(uri,HTTP_POST,api);
+    ESP_ERROR_CHECK(httpd_register_err_handler(server,HTTPD_404_NOT_FOUND,captive_or_not_found));
+    ESP_ERROR_CHECK(httpd_register_err_handler(server,HTTPD_405_METHOD_NOT_ALLOWED,captive_or_not_found));
     serving=true;
     ESP_ERROR_CHECK(xTaskCreate(supervisor,"boot_guard",4096,nullptr,3,nullptr)==pdPASS?ESP_OK:ESP_ERR_NO_MEM);
 }

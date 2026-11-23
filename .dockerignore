@@ -1,0 +1,10 @@
+.git
+.sdk
+.tools
+build*
+dist
+managed_components
+node_modules
+output
+private
+tools/relay-test/build

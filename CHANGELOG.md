@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to **Haier AquaLink** (`HaierSAC3`) are documented here.
+
+## [1.3.0] - 2026-11-23
+
+### Added
+- **Haier AquaLink branding**: Short, easy-to-type hostname and setup SSID **`aqualink`** (`http://aqualink.local`, mDNS instance `Haier AquaLink`, Tailscale device name `aqualink`).
+- **Reworked thermostat web UI** (`web/index.html`):
+  - Fixed stretched status pill and layout alignment on mobile/desktop.
+  - Side-by-side Inlet & Outlet water temperature cards with tabular numerals and live **ΔT** readout.
+  - One-tap segmented **Mode** (`Off` / `Heat` / `Cool`) and **Preset** (`Eco` / `Quiet` / `Turbo`) buttons synced to observed pump state.
+  - **Heating** and **Cooling** target cards with `−` / `+` (`0.5 °C`) steppers, active-mode highlighting, and pre-filled targets.
+  - Inline read-only banner with direct **Enable controls** button, plus cleaner card-grouped Settings sections.
+- **PWA support**: Added `/manifest.webmanifest` and `/icon.svg` so phones and desktops can install Haier AquaLink via "Add to Home Screen" as a standalone full-screen app.
+- **Captive Portal on Setup AP**: Lightweight UDP port-53 DNS responder (active only while setup AP is open) plus HTTP `302` redirects for OS captive-portal probes (`404`, `405`, and non-`192.168.4.1` host requests).
+- **WPA2-protected setup hotspot**: Setup Wi-Fi `aqualink` now uses WPA2 (`aqualink`) instead of an open AP, with a printable QR code card in `docs/manual/aqualink-setup-qr.png` (and `.svg`, generated via `scripts/generate_qr.py`).
+- **Docker development workflow**: Added `Dockerfile` (`espressif/idf:v5.4.1`), `docker-compose.yml`, `.dockerignore`, and `scripts/docker-dev.sh` matching `toolchain.lock.json`.
+- **Standalone relay test firmware**: Added `tools/relay-test/` for quick bench verification of the `GPIO3` relay driver over USB Serial/JTAG (`1`/`0`/`c`/`b`/`s`).
+- **Updated documentation**: Refreshed `docs/USER_MANUAL.md`, `docs/QUICKSTART.md`, `docs/openapi.json`, and `README.md` to reflect `1.3.0`.
+
+### Fixed
+- **ESP32-C3 SuperMini Wi-Fi stability**: Capped Wi-Fi max TX power to `8.5 dBm` (`esp_wifi_set_max_tx_power(34)`) after `esp_wifi_start()`, resolving `state: auth -> init (0x200)` STA handshake timeouts and phone SoftAP association failures on SuperMini ceramic antennas.
+- **Setup AP channel hopping**: Stopped background 5-second STA reconnect attempts while the setup AP is open (`!ap_open`), preventing phones from being dropped mid-association on `aqualink`.
+
+## [1.2.0] - 2026-11-01
+
+### Added
+- Native Tailscale-compatible remote access via MicroLink / WireGuard with direct UDP, DISCO/STUN, and TLS-verified DERP relay.
+- Four Tailscale peer slots with persistent preferred device IPs (`Settings → Tailscale devices · 4 slots`).
+- Dynamic TLS buffers improving running free heap to ~51–52 KB.
+- Corrected HW-519 SuperMini UART wiring documentation (`RXD → GPIO4`, `TXD ← GPIO5`, relay `GPIO3`, BOOT `GPIO9`).

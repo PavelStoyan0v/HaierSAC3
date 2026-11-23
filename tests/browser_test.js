@@ -28,8 +28,8 @@ const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/ht
   });
   const address='http://127.0.0.1:'+server.address().port;
   await page.goto(address);await page.locator('#setup-network option[value="Home"]').waitFor({state:'attached'});
-  assert.equal(await page.title(),'Haier Super Aqua');
-  assert.equal(await page.locator('header').innerText(),'Haier Super Aqua');
+  assert.equal(await page.title(),'Haier AquaLink');
+  assert.equal(await page.locator('header').innerText(),'Haier AquaLink');
   assert.equal(await page.locator('footer').count(),0);
   assert.equal(await page.locator('#setup-ssid').isVisible(),false);
   assert.equal(await page.locator('#setup-password').getAttribute('minlength'),null);
