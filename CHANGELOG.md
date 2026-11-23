@@ -2,6 +2,14 @@
 
 All notable changes to **Haier AquaLink** (`HaierSAC3`) are documented here.
 
+## [1.3.2] - 2026-11-23
+
+### Improved
+- **Floating command toast**: Replaced sticky top banner with a fixed bottom floating toast that stays visible while scrolling, updates live with transaction phases (`Settling…`, `Confirming…`), turns green (`Confirmed`) and auto-dismisses once confirmed, and supports tap-to-dismiss.
+- **Single contextual water target**: Shows one mode-matched **HEATING TARGET** or **COOLING TARGET** stepper (with live `Current: XX.X °C` hint while adjusting), and hides the stepper with a clean notice when the pump is **OFF**.
+- **UPPERCASE modes & reordered presets**: Standardized `OFF` / `HEAT` / `COOL` and `QUIET` / `ECO` / `TURBO` (in that order) across the UI and docs; tapping the already-active mode or preset no longer queues a redundant relay transaction.
+- **Snappier status polling**: Reduced dashboard poll interval from `2.0 s` to `1.5 s` for faster confirmation feedback.
+
 ## [1.3.1] - 2026-11-23
 
 ### Improved

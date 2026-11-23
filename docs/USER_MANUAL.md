@@ -1,7 +1,7 @@
 # Haier AquaLink User Manual
 
 **Product:** Haier AquaLink (HaierSAC3 firmware on ESP32-C3 SuperMini, 4 MB flash)  
-**Firmware:** `1.3.1`  
+**Firmware:** `1.3.2`  
 **Updated:** 23 November 2026
 
 Use this guide to connect Haier AquaLink to your home Wi-Fi, install it as a phone or PC app (PWA), control your heat pump locally or remotely via Tailscale, and recover or update the controller.
@@ -56,16 +56,16 @@ The heat pump remains responsible for water temperature regulation, and the orig
 ## Using the controller
 
 ### Status card
-- **Mode**: Displays the live observed heat-pump mode (**Off**, **Heat**, **Cool**, or **Unavailable**) with a **Live** / **No pump data** status pill.
+- **Mode**: Displays the live observed heat-pump mode (**OFF**, **HEAT**, **COOL**, or **Unavailable**) with a **Live** / **No pump data** status pill.
 - **Inlet & Outlet**: Observed water temperatures in °C, plus **ΔT** (outlet minus inlet) when both readings are live. These are **water** temperatures, not room air temperature.
-- **Summary strip**: Shows the active **Target** water temperature and active **Preset** (**Eco**, **Quiet**, **Turbo**).
+- **Summary strip**: Shows the active **Target** water temperature and active **Preset** (**QUIET**, **ECO**, **TURBO**).
 
 ### Controls card
 - **Safety lock**: New installations start in **read-only mode** (`Controls disabled (read-only)`). Once the installer has verified the RS485 and relay wiring, tap **Enable controls** in the banner (or under **Settings → Control permission**). Enabling permission sends no pump command.
-- **Mode**: One-tap segmented buttons (**Off** | **Heat** | **Cool**), synced to the pump's observed mode.
-- **Water target**: Separate **Heating** and **Cooling** target cards with **`−`** / **`+`** (`0.5 °C` step) buttons and **Set** (`5.0`–`60.0 °C` default range; respect your heat pump's own limits). The active mode's card is highlighted.
-- **Preset**: One-tap segmented buttons (**Eco** | **Quiet** | **Turbo**), synced to the pump's observed preset.
-- **Command status**: Shows the live transaction phase and result at the bottom of the card (`Ready`, `Settling`, `Waiting for acknowledgement`, `Restoring remote`, `Confirming`, and `Confirmed` / error details).
+- **Mode**: One-tap segmented buttons (**OFF** | **HEAT** | **COOL**), synced to the pump's observed mode.
+- **Water target**: Single contextual **HEATING TARGET** or **COOLING TARGET** control matching the active mode (`−` / `+` in `0.5 °C` steps and **Set**, `5.0`–`60.0 °C` default range; hidden when **OFF**). Respect your heat pump's operating limits.
+- **Preset**: One-tap segmented buttons (**QUIET** | **ECO** | **TURBO**), synced to the pump's observed preset.
+- **Floating status toast**: Always visible at the bottom of the screen while a command progresses (`Settling…`, `Confirming…`), turns green (**Confirmed**) and auto-dismisses once confirmed, or highlights errors (tap to dismiss).
 
 ### Confirming each change
 1. Make one change at a time and wait for **Confirmed**.

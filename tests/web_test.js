@@ -14,17 +14,24 @@ async function tick(){await new Promise(resolve=>setImmediate(resolve));}
 (async()=>{
  await tick();await tick();
  assert.equal(node('inlet').textContent,'28.5');assert.equal(control[0].disabled,false);
+ assert.equal(node('mode').textContent,'HEAT');assert.equal(node('preset').textContent,'ECO');
+ assert.equal(node('target-form').hidden,false);assert.equal(node('target-off-note').hidden,true);
  assert(!calls.some(c=>c.options.method==='POST')); // loading never controls the pump
  context.snapshot=snapshot;
+ vm.runInContext("update({...snapshot,observed:{...snapshot.observed,mode:'off'}})",context);
+ assert.equal(node('mode').textContent,'OFF');assert.equal(node('target-form').hidden,true);assert.equal(node('target-off-note').hidden,false);
  vm.runInContext('update({...snapshot, observed:{...snapshot.observed,inlet_centiC:null,outlet_centiC:null},data_fresh:false,writable:false})',context);
  assert.equal(node('inlet').textContent,'—');assert.equal(control[0].disabled,true);
  fail=true;await vm.runInContext('poll()',context);
  assert.equal(node('mode').textContent,'Unavailable');assert.equal(node('inlet').textContent,'—');assert.equal(control[0].disabled,true);
  fail=false;context.document.hidden=true;const count=calls.length;await vm.runInContext('poll()',context);assert.equal(calls.length,count);
  context.document.hidden=false;
+ vm.runInContext('update(snapshot)',context);
  await vm.runInContext("command('heat_setpoint',31.5)",context);
  const command=calls.at(-1);assert.equal(command.path,'/api/command');assert.equal(command.options.headers['X-CSRF-Token'],'test');
  assert.deepEqual(JSON.parse(command.options.body),{control:'heat_setpoint',value:31.5});assert.match(node('message').textContent,/waiting for confirmation/);
+ vm.runInContext('update({...snapshot,phase:0,result:2,confirmed:2})',context);
+ assert.equal(node('message').textContent,'Confirmed');assert.equal(node('message').className,'ok');
  assert.equal(calls.filter(c=>c.path==='/api/command').length,1);
  context.fetch=async path=>({ok:true,status:200,json:async()=>path==='/api/wifi/networks'?{scanning:false,ready:true,error:0,networks:[{ssid:'Home',secured:true},{ssid:'Guest',secured:false}]}:{configured:false,setup_allowed:true,hostname:'haier-test',version:'1.0.3'}});
  await vm.runInContext('init()',context);

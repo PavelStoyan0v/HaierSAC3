@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Haier AquaLink local API",
-    "version": "1.3.1",
+    "version": "1.3.2",
     "description": "Trusted LAN HTTP API. Cookie mutations require X-CSRF-Token from login or /api/session; bearer clients need no CSRF header. No automatic command retries. Temperatures ending centiC are hundredths of Celsius; stale observations are null."
   },
   "servers": [

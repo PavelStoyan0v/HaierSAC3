@@ -21,13 +21,15 @@
   --ink:#122634;
   --muted:#5a7182;
   --brand:#0f2433;
-  --accent:#1468a8;
-  --accent-hover:#0f568c;
+  --accent:#005baa;
+  --accent-hover:#004a8c;
   --heat:#d95b26;
-  --heat-bg:#fff3ed;
+  --heat-bg:#fff4ee;
+  --heat-border:#f4c5ae;
   --cool:#0e78b8;
-  --cool-bg:#edf7fd;
-  --ok:#16794c;
+  --cool-bg:#eef8fe;
+  --cool-border:#b7ddf5;
+  --ok:#157347;
   --ok-bg:#e8f6ee;
   --warn:#8a5600;
   --warn-bg:#fff3db;
@@ -41,30 +43,30 @@
   font-size:16px;
 }
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh}
+body{margin:0;min-height:100vh;padding-bottom:72px}
 header{
   background:var(--brand);
   color:#f5f8fa;
-  padding:18px max(20px,calc((100% - 760px)/2));
+  padding:16px max(18px,calc((100% - 760px)/2));
   display:flex;
   justify-content:space-between;
   align-items:center;
   gap:12px;
 }
-header h1{font-size:1.3rem;font-weight:700;letter-spacing:-.02em;margin:0}
-main{max-width:800px;margin:0 auto;padding:20px 16px 48px}
+header h1{font-size:1.25rem;font-weight:700;letter-spacing:-.02em;margin:0}
+main{max-width:780px;margin:0 auto;padding:18px 14px 32px}
 .card{
   background:var(--surface);
   border:1px solid var(--border);
   border-radius:var(--radius);
-  padding:20px;
-  margin:0 0 16px;
+  padding:18px;
+  margin:0 0 14px;
   box-shadow:0 1px 3px rgba(15,36,51,.04);
 }
-h2{font-size:1.05rem;font-weight:700;margin:0 0 14px;letter-spacing:-.01em}
-h3{font-size:.95rem;font-weight:700;margin:0 0 10px;color:var(--ink)}
-.muted,small{color:var(--muted);font-size:.85rem;line-height:1.5}
-label{display:block;font-size:.83rem;font-weight:600;color:#2b4354;margin:12px 0 6px}
+h2{font-size:1rem;font-weight:700;margin:0 0 14px;letter-spacing:-.01em}
+h3{font-size:.93rem;font-weight:700;margin:0 0 10px;color:var(--ink)}
+.muted,small{color:var(--muted);font-size:.84rem;line-height:1.45}
+label{display:block;font-size:.82rem;font-weight:600;color:#2b4354;margin:12px 0 6px}
 input,select,button{font:inherit;border-radius:var(--radius-sm);min-height:44px}
 input,select{
   width:100%;
@@ -79,13 +81,13 @@ button{
   background:var(--accent);
   color:#fff;
   cursor:pointer;
-  font-weight:600;
-  transition:background .15s,border-color .15s,opacity .15s;
+  font-weight:650;
+  transition:background .15s,border-color .15s,opacity .15s,transform .08s;
 }
 button:hover:not(:disabled){background:var(--accent-hover)}
+button:active:not(:disabled){transform:scale(.98)}
 button.secondary{background:#eef3f7;color:#1d3b4f;border-color:#d5e0e8}
 button.secondary:hover:not(:disabled){background:#e2ebf2}
-button.danger{background:var(--bad-bg);color:var(--bad);border-color:#f5caca}
 button:disabled{opacity:.42;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{
   outline:3px solid #59a8df;
@@ -96,8 +98,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .row>select,.row>input{flex:1;min-width:0}
 .row>button{flex:0 0 auto}
 .pill{
-  font-size:.78rem;
-  font-weight:600;
+  font-size:.76rem;
+  font-weight:700;
   border-radius:999px;
   padding:5px 11px;
   background:var(--ok-bg);
@@ -112,36 +114,46 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .pill.bad{background:var(--warn-bg);color:var(--warn)}
 header .pill{background:rgba(255,255,255,.14);color:#e8f5ee}
 header .pill.bad{background:rgba(255,193,94,.22);color:#ffd58a}
+
+/* Floating always-visible toast */
 #message{
-  position:sticky;
-  top:10px;
-  z-index:10;
-  border-radius:var(--radius-sm);
-  background:var(--warn-bg);
-  border:1px solid #f0d399;
-  color:#5c3a00;
-  padding:12px 14px;
-  margin-bottom:14px;
-  font-size:.9rem;
+  position:fixed;
+  left:50%;
+  bottom:18px;
+  transform:translateX(-50%);
+  width:min(calc(100vw - 28px),460px);
+  z-index:1000;
+  border-radius:12px;
+  background:#0f2433;
+  color:#f5f8fa;
+  padding:13px 16px;
+  font-size:.88rem;
+  font-weight:600;
+  line-height:1.4;
   white-space:pre-wrap;
-  box-shadow:0 4px 12px rgba(15,36,51,.08);
+  box-shadow:0 10px 28px rgba(15,36,51,.28);
+  cursor:pointer;
+  text-align:center;
 }
+#message.ok{background:var(--ok);color:#fff}
+#message.err{background:var(--bad);color:#fff}
+#message.warn{background:#8a5600;color:#fff}
 
 /* Status hero */
 .hero-top{
   display:flex;
   justify-content:space-between;
-  align-items:flex-start;
+  align-items:center;
   gap:12px;
-  margin-bottom:16px;
+  margin-bottom:14px;
 }
-.mode-label{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.mode-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
 .mode-value{
-  font-size:1.75rem;
-  font-weight:750;
-  letter-spacing:-.03em;
+  font-size:1.7rem;
+  font-weight:800;
+  letter-spacing:.01em;
   margin:2px 0 0;
-  line-height:1.15;
+  line-height:1.1;
 }
 .mode-value.heat{color:var(--heat)}
 .mode-value.cool{color:var(--cool)}
@@ -149,33 +161,33 @@ header .pill.bad{background:rgba(255,193,94,.22);color:#ffd58a}
 .temps{
   display:grid;
   grid-template-columns:1fr 1fr;
-  gap:12px;
-  margin-bottom:14px;
+  gap:10px;
+  margin-bottom:12px;
 }
 .temp-box{
   background:var(--surface-alt);
   border:1px solid var(--border);
   border-radius:12px;
-  padding:14px 16px;
+  padding:12px 14px;
 }
-.temp-box .k{font-size:.78rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.temp-box .k{font-size:.73rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .metric{
-  font-size:2.15rem;
-  font-weight:700;
+  font-size:2.05rem;
+  font-weight:750;
   letter-spacing:-.04em;
   font-variant-numeric:tabular-nums;
   margin:4px 0 0;
   line-height:1.1;
 }
-.unit{font-size:.95rem;font-weight:500;color:var(--muted);margin-left:3px}
+.unit{font-size:.92rem;font-weight:500;color:var(--muted);margin-left:3px}
 .summary-strip{
   display:flex;
   flex-wrap:wrap;
   gap:8px 18px;
   align-items:center;
-  padding-top:12px;
+  padding-top:11px;
   border-top:1px solid var(--border);
-  font-size:.86rem;
+  font-size:.85rem;
   color:var(--muted);
 }
 .summary-strip strong{color:var(--ink)}
@@ -185,7 +197,7 @@ header .pill.bad{background:rgba(255,193,94,.22);color:#ffd58a}
   display:flex;
   justify-content:space-between;
   align-items:center;
-  gap:12px;
+  gap:10px;
   flex-wrap:wrap;
   background:var(--warn-bg);
   border:1px solid #f0d399;
@@ -193,16 +205,17 @@ header .pill.bad{background:rgba(255,193,94,.22);color:#ffd58a}
   border-radius:12px;
   padding:10px 14px;
   margin-bottom:16px;
-  font-size:.86rem;
+  font-size:.85rem;
+  font-weight:500;
 }
 .lock-banner button{min-height:36px;padding:6px 12px;font-size:.82rem}
-.control-group{margin-bottom:18px}
+.control-group{margin-bottom:16px}
 .control-group:last-of-type{margin-bottom:0}
 .group-label{
   display:block;
-  font-size:.78rem;
+  font-size:.74rem;
   text-transform:uppercase;
-  letter-spacing:.06em;
+  letter-spacing:.07em;
   font-weight:700;
   color:var(--muted);
   margin:0 0 8px;
@@ -217,51 +230,100 @@ header .pill.bad{background:rgba(255,193,94,.22);color:#ffd58a}
   padding:4px;
 }
 .seg-btn{
-  min-height:42px;
+  min-height:46px;
   padding:8px 10px;
   border-radius:9px;
   border:1px solid transparent;
   background:transparent;
   color:var(--ink);
-  font-weight:600;
+  font-weight:750;
+  font-size:.9rem;
+  letter-spacing:.04em;
 }
 .seg-btn:hover:not(:disabled){background:#e9f0f5}
-.seg-btn.active{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(15,36,51,.15)}
+.seg-btn.active{background:var(--accent);color:#fff;box-shadow:0 2px 5px rgba(15,36,51,.18)}
 .seg-btn.active.heat{background:var(--heat)}
 .seg-btn.active.cool{background:var(--cool)}
 .seg-btn.active.off{background:#475c6c}
-.targets-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* Single contextual target card */
 .target-card{
   background:var(--surface-alt);
   border:1px solid var(--border);
-  border-radius:12px;
-  padding:12px;
+  border-radius:14px;
+  padding:14px;
 }
-.target-card.active-heat{background:var(--heat-bg);border-color:#f4c5ae}
-.target-card.active-cool{background:var(--cool-bg);border-color:#b7ddf5}
-.target-card label{margin:0 0 8px;font-size:.82rem}
-.stepper{display:flex;gap:6px;align-items:center}
+.target-card.active-heat{background:var(--heat-bg);border-color:var(--heat-border)}
+.target-card.active-cool{background:var(--cool-bg);border-color:var(--cool-border)}
+.target-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:8px;
+  margin-bottom:10px;
+}
+.target-head label{
+  margin:0;
+  font-size:.76rem;
+  text-transform:uppercase;
+  letter-spacing:.07em;
+  font-weight:750;
+  color:var(--muted);
+}
+.target-card.active-heat .target-head label{color:var(--heat)}
+.target-card.active-cool .target-head label{color:var(--cool)}
+.stepper{display:flex;gap:8px;align-items:center}
 .stepper .step-btn{
-  flex:0 0 42px;
-  width:42px;
-  min-height:42px;
+  flex:0 0 50px;
+  width:50px;
+  min-height:48px;
   padding:0;
-  font-size:1.25rem;
+  font-size:1.4rem;
   line-height:1;
 }
-.stepper input{
+.temp-field{
   flex:1;
   min-width:0;
-  text-align:center;
-  font-weight:700;
-  font-variant-numeric:tabular-nums;
-  padding:8px 6px;
-  min-height:42px;
+  position:relative;
 }
-.stepper .apply-btn{flex:0 0 auto;min-height:42px;padding:8px 14px}
+.temp-field input{
+  text-align:center;
+  font-size:1.35rem;
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+  padding:8px 28px 8px 10px;
+  min-height:48px;
+}
+.temp-field .deg{
+  position:absolute;
+  right:10px;
+  top:50%;
+  transform:translateY(-50%);
+  color:var(--muted);
+  font-size:.9rem;
+  font-weight:600;
+  pointer-events:none;
+}
+.stepper .apply-btn{
+  flex:0 0 auto;
+  min-width:74px;
+  min-height:48px;
+  padding:8px 16px;
+}
+.target-card.active-heat .apply-btn{background:var(--heat)}
+.target-card.active-cool .apply-btn{background:var(--cool)}
+.target-off-note{
+  background:var(--surface-alt);
+  border:1px dashed var(--border-strong);
+  border-radius:12px;
+  padding:13px 14px;
+  font-size:.86rem;
+  color:var(--muted);
+  text-align:center;
+}
 .tx-bar{
-  margin-top:16px;
-  padding-top:12px;
+  margin-top:14px;
+  padding-top:11px;
   border-top:1px solid var(--border);
   display:flex;
   justify-content:space-between;
@@ -283,14 +345,14 @@ details>summary{
 details>summary::-webkit-details-marker{display:none}
 details>summary::after{content:"+";font-size:1.25rem;color:var(--muted);font-weight:500}
 details[open]>summary::after{content:"−"}
-details>.content{padding-top:16px;display:flex;flex-direction:column;gap:14px}
+details>.content{padding-top:14px;display:flex;flex-direction:column;gap:12px}
 .setting-box{
   background:var(--surface-alt);
   border:1px solid var(--border);
   border-radius:12px;
-  padding:16px;
+  padding:15px;
 }
-.setting-box p{margin:0 0 10px;font-size:.86rem;color:var(--muted);line-height:1.5}
+.setting-box p{margin:0 0 10px;font-size:.85rem;color:var(--muted);line-height:1.45}
 .slot-list p{
   background:#fff;
   border:1px solid var(--border);
@@ -307,14 +369,14 @@ details>.content{padding-top:16px;display:flex;flex-direction:column;gap:14px}
 .scan-status{display:block;min-height:1.3em;margin-top:4px}
 .actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
 .narrow{max-width:440px;margin:20px auto}
-hr{border:0;border-top:1px solid var(--border);margin:18px 0}
+hr{border:0;border-top:1px solid var(--border);margin:16px 0}
 a{color:var(--accent)}
 
 @media(max-width:560px){
   header{padding:14px 16px}
-  main{padding:14px 12px 40px}
+  main{padding:14px 12px 32px}
   .card{padding:16px}
-  .targets-grid,.peer-grid{grid-template-columns:1fr}
+  .peer-grid{grid-template-columns:1fr}
   .metric{font-size:1.85rem}
 }
 </style>
@@ -325,9 +387,9 @@ a{color:var(--accent)}
   <span id="connection" class="pill" hidden>Connected</span>
 </header>
 
-<main>
-  <div id="message" role="status" aria-live="polite" hidden></div>
+<div id="message" role="status" aria-live="polite" hidden></div>
 
+<main>
   <section id="setup" class="card narrow" hidden>
     <h2>Wi-Fi setup</h2>
     <form id="setup-form">
@@ -414,42 +476,39 @@ a{color:var(--accent)}
       <div class="control-group">
         <span class="group-label">Mode</span>
         <div class="segmented" role="group" aria-label="Mode">
-          <button id="mode-off" type="button" class="seg-btn control">Off</button>
-          <button id="mode-heat" type="button" class="seg-btn control">Heat</button>
-          <button id="mode-cool" type="button" class="seg-btn control">Cool</button>
+          <button id="mode-off" type="button" class="seg-btn control">OFF</button>
+          <button id="mode-heat" type="button" class="seg-btn control">HEAT</button>
+          <button id="mode-cool" type="button" class="seg-btn control">COOL</button>
         </div>
       </div>
 
       <div class="control-group">
-        <span class="group-label">Water target</span>
-        <div class="targets-grid">
-          <form id="heat-form" class="target-card">
-            <label for="heat-input">Heating · °C</label>
-            <div class="stepper">
-              <button id="heat-dec" type="button" class="secondary step-btn control" aria-label="Decrease heating target">−</button>
-              <input id="heat-input" type="number" min="5" max="60" step="0.5" required inputmode="decimal">
-              <button id="heat-inc" type="button" class="secondary step-btn control" aria-label="Increase heating target">+</button>
-              <button type="submit" class="apply-btn control">Set</button>
+        <form id="target-form" class="target-card">
+          <div class="target-head">
+            <label id="target-label" for="target-input">Water target</label>
+            <small id="target-hint"></small>
+          </div>
+          <div class="stepper">
+            <button id="target-dec" type="button" class="secondary step-btn control" aria-label="Decrease water target">−</button>
+            <div class="temp-field">
+              <input id="target-input" type="number" min="5" max="60" step="0.5" required inputmode="decimal">
+              <span class="deg">°C</span>
             </div>
-          </form>
-          <form id="cool-form" class="target-card">
-            <label for="cool-input">Cooling · °C</label>
-            <div class="stepper">
-              <button id="cool-dec" type="button" class="secondary step-btn control" aria-label="Decrease cooling target">−</button>
-              <input id="cool-input" type="number" min="5" max="60" step="0.5" required inputmode="decimal">
-              <button id="cool-inc" type="button" class="secondary step-btn control" aria-label="Increase cooling target">+</button>
-              <button type="submit" class="apply-btn control">Set</button>
-            </div>
-          </form>
+            <button id="target-inc" type="button" class="secondary step-btn control" aria-label="Increase water target">+</button>
+            <button id="target-apply" type="submit" class="apply-btn control">Set</button>
+          </div>
+        </form>
+        <div id="target-off-note" class="target-off-note" hidden>
+          Pump is OFF — select HEAT or COOL to adjust water target.
         </div>
       </div>
 
       <div class="control-group">
         <span class="group-label">Preset</span>
         <div class="segmented" role="group" aria-label="Preset">
-          <button id="preset-eco" type="button" class="seg-btn control">Eco</button>
-          <button id="preset-quiet" type="button" class="seg-btn control">Quiet</button>
-          <button id="preset-turbo" type="button" class="seg-btn control">Turbo</button>
+          <button id="preset-quiet" type="button" class="seg-btn control">QUIET</button>
+          <button id="preset-eco" type="button" class="seg-btn control">ECO</button>
+          <button id="preset-turbo" type="button" class="seg-btn control">TURBO</button>
         </div>
       </div>
 
@@ -549,11 +608,23 @@ a{color:var(--accent)}
 'use strict';
 const $=id=>document.getElementById(id);
 let csrf='',state=null,authenticated=false,polling=false,busy=false,passwordRequired=true,hostname='';
+let toastTimer=null,pendingCmd=null,lastTargetMode='';
 const scanState={setup:[],wifi:[]},scanRuns={setup:0,wifi:0};
-const modeLabels={off:'Off',heat:'Heat',cool:'Cool'};
-const presetLabels={eco:'Eco',quiet:'Quiet',turbo:'Turbo'};
+const modeLabels={off:'OFF',heat:'HEAT',cool:'COOL'};
+const presetLabels={quiet:'QUIET',eco:'ECO',turbo:'TURBO'};
 
-function message(text){$('message').textContent=text;$('message').hidden=!text;}
+function message(text,tone='',autoHideMs=0){
+  if(toastTimer){clearTimeout(toastTimer);toastTimer=null;}
+  const el=$('message');
+  el.textContent=text;
+  el.className=tone;
+  el.hidden=!text;
+  if(text&&autoHideMs>0){
+    toastTimer=setTimeout(()=>{el.hidden=true;toastTimer=null;},autoHideMs);
+  }
+}
+$('message').onclick=()=>{pendingCmd=null;message('');};
+
 function controls(enabled){document.querySelectorAll('.control').forEach(b=>b.disabled=!enabled||busy);}
 function screen(id){
   for(const name of ['setup','unconfigured','connecting','login','dashboard'])$(name).hidden=name!==id;
@@ -590,7 +661,7 @@ async function request(path,body,raw=false,refreshed=false){
 async function action(fn){
   if(busy)return;
   busy=true;controls(false);
-  try{await fn();}catch(e){message(e.message);}finally{busy=false;controls(!!state?.writable);}
+  try{await fn();}catch(e){pendingCmd=null;message(e.message,'err',5000);}finally{busy=false;controls(!!state?.writable);}
 }
 
 function wifiPasswordId(prefix){return prefix==='setup'?'setup-wifi':'wifi-password';}
@@ -653,17 +724,53 @@ function syncControls(s){
   for(const k of ['off','heat','cool']){
     $('mode-'+k).className='seg-btn control'+(m===k?' active '+k:'');
   }
-  for(const k of ['eco','quiet','turbo']){
+  for(const k of ['quiet','eco','turbo']){
     $('preset-'+k).className='seg-btn control'+(p===k?' active':'');
   }
-  $('heat-form').className='target-card'+(m==='heat'?' active-heat':'');
-  $('cool-form').className='target-card'+(m==='cool'?' active-cool':'');
-  for(const mode of ['heat','cool']){
-    const input=$(mode+'-input');
-    const raw=s[mode+'_target_centiC']!=null?s[mode+'_target_centiC']:(m===mode?s.observed?.water_target_centiC:null);
+  const activeTemp=m==='heat'||m==='cool';
+  $('target-form').hidden=!activeTemp;
+  $('target-off-note').hidden=activeTemp;
+  if(activeTemp){
+    $('target-form').className='target-card active-'+m;
+    $('target-label').textContent=m==='heat'?'HEATING TARGET':'COOLING TARGET';
+    const input=$('target-input');
+    if(lastTargetMode!==m){
+      delete input.dataset.dirty;
+      lastTargetMode=m;
+    }
+    const raw=s.observed?.water_target_centiC!=null?s.observed.water_target_centiC:s[m+'_target_centiC'];
     if(document.activeElement!==input&&!input.dataset.dirty&&raw!=null){
       input.value=(raw/100).toFixed(1);
     }
+    const obs=raw!=null?(raw/100).toFixed(1):null;
+    $('target-hint').textContent=(input.dataset.dirty&&obs&&input.value!==obs)?('Current: '+obs+' °C'):'';
+  } else {
+    lastTargetMode=m;
+    $('target-off-note').textContent=m==='off'?'Pump is OFF — select HEAT or COOL to adjust water target.':'Waiting for pump mode…';
+  }
+}
+
+function trackPendingCommand(s){
+  if(!pendingCmd)return;
+  const elapsed=Date.now()-pendingCmd.started;
+  if(s.phase>0){
+    message((phases[s.phase]||'Working')+'…');
+    return;
+  }
+  if((s.confirmed!=null&&s.confirmed>pendingCmd.confirmed)||(elapsed>500&&s.result===2&&pendingCmd.confirmed===0)){
+    pendingCmd=null;
+    delete $('target-input').dataset.dirty;
+    message('Confirmed','ok',2200);
+    return;
+  }
+  if((s.failed!=null&&s.failed>pendingCmd.failed)||(elapsed>500&&s.result>=3)){
+    pendingCmd=null;
+    message(results[s.result]||'Command failed','err',5000);
+    return;
+  }
+  if(elapsed>18000){
+    pendingCmd=null;
+    message('');
   }
 }
 
@@ -691,6 +798,7 @@ function update(s){
   $('writes').textContent=s.writes_enabled?'Disable controls':'Enable controls';
   $('transaction').textContent=(s.phase?phases[s.phase]+' · ':'')+(results[s.result]||'Unknown result');
   syncControls(s);
+  trackPendingCommand(s);
   $('version').textContent='Version '+(s.version||'—');
   controls(s.writable);
   if(s.tailscale){
@@ -726,7 +834,7 @@ async function poll(){
   try{
     update(await request('/api/status'));
   }catch(e){
-    controls(false);state=null;
+    controls(false);state=null;pendingCmd=null;
     $('connection').textContent='Disconnected';
     $('connection').className='pill bad';
     $('inlet').textContent=$('outlet').textContent='—';
@@ -736,47 +844,56 @@ async function poll(){
     $('target').textContent=$('preset').textContent='Unavailable';
     $('freshness').textContent='Connection lost';
     $('freshness').className='pill bad';
-    message(e.message);
+    message(e.message,'err');
   }finally{polling=false;}
 }
 
 async function command(control,value){
+  pendingCmd={confirmed:state?.confirmed??0,failed:state?.failed??0,started:Date.now()};
   await request('/api/command',{control,value});
   message('Command queued — waiting for confirmation.');
 }
 
 for(const k of ['off','heat','cool']){
-  $('mode-'+k).onclick=()=>action(()=>command('mode',k));
+  $('mode-'+k).onclick=()=>{
+    if(state?.observed?.mode===k)return;
+    action(()=>command('mode',k));
+  };
 }
-for(const k of ['eco','quiet','turbo']){
-  $('preset-'+k).onclick=()=>action(()=>command('preset',k));
+for(const k of ['quiet','eco','turbo']){
+  $('preset-'+k).onclick=()=>{
+    if(state?.observed?.preset===k)return;
+    action(()=>command('preset',k));
+  };
 }
 
-function stepTarget(mode,delta){
-  const input=$(mode+'-input');
+function stepTarget(delta){
+  const input=$('target-input');
+  const m=state?.observed?.mode||'heat';
   const current=Number(input.value);
-  const base=Number.isFinite(current)&&input.value!==''?current:(mode==='heat'?35:18);
+  const base=Number.isFinite(current)&&input.value!==''?current:(m==='cool'?18:35);
   const next=Math.max(5,Math.min(60,Math.round((base+delta)*2)/2));
   input.value=next.toFixed(1);
   input.dataset.dirty='1';
+  if(state)syncControls(state);
 }
-for(const mode of ['heat','cool']){
-  $(mode+'-dec').onclick=()=>stepTarget(mode,-0.5);
-  $(mode+'-inc').onclick=()=>stepTarget(mode,0.5);
-  $(mode+'-input').oninput=()=>{$(mode+'-input').dataset.dirty='1';};
-  $(mode+'-form').onsubmit=e=>{
-    e.preventDefault();
-    const val=Number($(mode+'-input').value);
-    delete $(mode+'-input').dataset.dirty;
-    action(()=>command(mode+'_setpoint',val));
-  };
-}
+$('target-dec').onclick=()=>stepTarget(-0.5);
+$('target-inc').onclick=()=>stepTarget(0.5);
+$('target-input').oninput=()=>{$('target-input').dataset.dirty='1';if(state)syncControls(state);};
+$('target-form').onsubmit=e=>{
+  e.preventDefault();
+  const m=state?.observed?.mode;
+  if(m!=='heat'&&m!=='cool')return;
+  const val=Number($('target-input').value);
+  delete $('target-input').dataset.dirty;
+  action(()=>command(m+'_setpoint',val));
+};
 
 async function toggleWrites(){
   const enabled=!state?.writes_enabled;
   if(enabled&&!confirm('Enable pump controls?'))return;
   await request('/api/settings/writes',{enabled});
-  message(enabled?'Controls enabled.':'Controls disabled.');
+  message(enabled?'Controls enabled.':'Controls disabled.','ok',2500);
   update(await request('/api/status'));
 }
 $('writes').onclick=()=>action(toggleWrites);
@@ -874,7 +991,7 @@ $('device-password-form').onsubmit=e=>{
   action(async()=>{
     await request('/api/settings/password',{password:$('new-password').value});
     $('new-password').value='';authenticated=false;csrf='';
-    message('Password saved.');await init();
+    message('Password saved.','ok',3000);await init();
   });
 };
 
@@ -890,7 +1007,7 @@ $('tailscale-form').onsubmit=e=>{
       });
       $('tailscale-key').value='';authenticated=false;
       status.textContent='Saved. Restarting; reload in one minute.';
-      message(status.textContent);
+      message(status.textContent,'ok',6000);
     }catch(error){
       status.textContent='Not saved: '+error.message;throw error;
     }
@@ -910,6 +1027,7 @@ $('tailscale-peers-form').onsubmit=e=>{
       await request('/api/settings/tailscale/peers',{preferred_peers});
       authenticated=false;
       result.textContent='Saved. Restarting; reload in one minute.';
+      message(result.textContent,'ok',6000);
     }catch(error){
       result.textContent='Not saved: '+error.message;throw error;
     }
@@ -924,7 +1042,7 @@ $('firmware-form').onsubmit=e=>{
     message('Uploading…');
     await request('/api/firmware',file,true);
     authenticated=false;controls(false);
-    message('Update accepted. Wait one minute, then reload.');
+    message('Update accepted. Wait one minute, then reload.','ok');
   });
 };
 
@@ -963,13 +1081,13 @@ async function init(){
       authenticated=false;screen('login');
     }
   }catch(e){
-    message(e.message);
+    message(e.message,'err');
     $('connection').textContent='Disconnected';
     $('connection').className='pill bad';
   }
 }
 
-setInterval(poll,2000);
+setInterval(poll,1500);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
 init();
 </script>
