@@ -1,7 +1,7 @@
 # Haier AquaLink User Manual
 
 **Product:** Haier AquaLink (HaierSAC3 firmware on ESP32-C3 SuperMini, 4 MB flash)  
-**Firmware:** `1.3.0`  
+**Firmware:** `1.3.1`  
 **Updated:** 23 November 2026
 
 Use this guide to connect Haier AquaLink to your home Wi-Fi, install it as a phone or PC app (PWA), control your heat pump locally or remotely via Tailscale, and recover or update the controller.

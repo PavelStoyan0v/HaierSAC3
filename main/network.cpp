@@ -126,6 +126,7 @@ void open_setup() {
     ap.ap.max_connection=4; ap.ap.authmode=WIFI_AUTH_WPA2_PSK;
     ap.ap.pmf_cfg.capable=true; ap.ap.pmf_cfg.required=false;
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
+    ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP,&ap));
     ap_open=true;
     dns_start();
@@ -273,7 +274,9 @@ void worker(void *) {
         if(close_after && !connected) close_after=0;
         if(ap_open && !attempt_busy && ((close_after && now()>=close_after) || (setup_until && now()>=setup_until))) {
             dns_stop();
-            ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA)); ap_open=false; close_after=0; setup_until=0;
+            ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+            ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_MIN_MODEM));
+            ap_open=false; close_after=0; setup_until=0;
             if(connected) mdns_netif_action(station,MDNS_EVENT_ANNOUNCE_IP4);
         }
         if(!connected && !ap_open && cfg.sta.ssid[0] && !attempt_busy && now()>=retry_at) { esp_wifi_connect(); retry_at=now()+5000; }
@@ -296,7 +299,7 @@ void network_start() {
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA)); ESP_ERROR_CHECK(esp_wifi_start());
     // ESP32-C3 SuperMini ceramic antennas distort at full 20 dBm TX power; 8.5 dBm (34 * 0.25 dBm) stabilizes STA and SoftAP handshakes.
     ESP_ERROR_CHECK(esp_wifi_set_max_tx_power(34));
-    ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
+    ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_MIN_MODEM));
     ESP_ERROR_CHECK(mdns_init()); ESP_ERROR_CHECK(mdns_hostname_set(hostname));
     ESP_ERROR_CHECK(mdns_instance_name_set("Haier AquaLink"));
     ESP_ERROR_CHECK(mdns_service_add(nullptr,"_http","_tcp",80,nullptr,0));

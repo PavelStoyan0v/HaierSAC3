@@ -26,7 +26,7 @@ This project is a standalone adaptation of [HaierSAMatter](https://github.com/Pa
 The repo ships a pinned **ESP-IDF 5.4.1** Docker environment ([Dockerfile](Dockerfile), [docker-compose.yml](docker-compose.yml), [scripts/docker-dev.sh](scripts/docker-dev.sh)) matching `toolchain.lock.json` (`4c2820d377d1375e787bcef612f0c32c1427d183`):
 
 ```sh
-# Build release firmware + dist/haier-c3-supermini-1.3.0/ package
+# Build release firmware + dist/haier-c3-supermini-1.3.1/ package
 ./scripts/docker-dev.sh build
 
 # Build lightweight Android APK -> dist/HaierAquaLink.apk
@@ -60,14 +60,14 @@ Windows PowerShell:
 ./scripts/build.ps1 -Bootstrap -Python python
 ```
 
-Build outputs are exported to `dist/haier-c3-supermini-1.3.0/` with SHA256 checksums, `manifest.json`, size report, and ZIP archive:
+Build outputs are exported to `dist/haier-c3-supermini-1.3.1/` with SHA256 checksums, `manifest.json`, size report, and ZIP archive:
 - `HaierSAC3.bin` — application-only image for **browser OTA** (preserves settings).
 - `HaierSAC3-usb.bin` — merged **initial USB installation** image at flash offset `0x0` (overwrites bootloader, partition table, and OTA metadata; never upload via browser OTA).
 
 ## Initial USB installation
 
 ```sh
-python -m esptool --chip esp32c3 --port /dev/ttyACM0 write_flash 0x0 dist/haier-c3-supermini-1.3.0/HaierSAC3-usb.bin
+python -m esptool --chip esp32c3 --port /dev/ttyACM0 write_flash 0x0 dist/haier-c3-supermini-1.3.1/HaierSAC3-usb.bin
 ```
 
 Open the USB console at `115200` baud for `haier status`, `haier registers`, `haier label`, `haier setup`, `haier reset`, and `haier writes enable|disable`. New devices start with writes disabled (`writes=0`).

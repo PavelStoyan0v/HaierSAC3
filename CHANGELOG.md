@@ -2,6 +2,11 @@
 
 All notable changes to **Haier AquaLink** (`HaierSAC3`) are documented here.
 
+## [1.3.1] - 2026-11-23
+
+### Improved
+- **~75% lower idle power consumption** (~0.40 W → ~0.10 W at 5 V, ~10 mA on a 12 V buck supply): enabled `WIFI_PS_MIN_MODEM` in normal STA mode while keeping `WIFI_PS_NONE` active during setup SoftAP so RS485 bus monitoring, UI responsiveness, mDNS, and Tailscale remain unaffected.
+
 ## [1.3.0] - 2026-11-23
 
 ### Added
