@@ -187,11 +187,12 @@ esp_err_t manifest(httpd_req_t *r) {
 }
 esp_err_t icon(httpd_req_t *r) {
     static constexpr char svg[]=
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 128 128\">"
-        "<rect width=\"128\" height=\"128\" rx=\"28\" fill=\"#0f2433\"/>"
-        "<path d=\"M64 20C64 20 30 58 30 80a34 34 0 0 0 68 0C98 58 64 20 64 20z\" fill=\"#2ea8e6\"/>"
-        "<path d=\"M46 84c6-6 12-6 18 0s12 6 18 0\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"7\" stroke-linecap=\"round\"/>"
-        "<circle cx=\"64\" cy=\"58\" r=\"8\" fill=\"#f97316\"/>"
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 192 192\">"
+        "<rect width=\"192\" height=\"192\" rx=\"38\" fill=\"#005AAA\"/>"
+        "<text x=\"96\" y=\"96\" text-anchor=\"middle\" fill=\"#ffffff\" "
+        "font-family=\"Helvetica,Arial,sans-serif\" font-size=\"60\" font-weight=\"900\" letter-spacing=\"-2\">Haier</text>"
+        "<text x=\"96\" y=\"138\" text-anchor=\"middle\" fill=\"#cfe6ff\" "
+        "font-family=\"Helvetica,Arial,sans-serif\" font-size=\"27\" font-weight=\"600\" letter-spacing=\"0.8\">AquaLink</text>"
         "</svg>";
     httpd_resp_set_type(r,"image/svg+xml");
     httpd_resp_set_hdr(r,"Cache-Control","public, max-age=86400");

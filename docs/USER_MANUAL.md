@@ -45,15 +45,11 @@ The heat pump remains responsible for water temperature regulation, and the orig
 
 ---
 
-## Install as an App on your Phone or PC (PWA)
+## Android app & browser shortcut
 
-Haier AquaLink includes a built-in Web App Manifest (`/manifest.webmanifest`) and app icon (`/icon.svg`), so you can install it like a native app without any app store:
-
-- **Android (Chrome)**: Open `http://aqualink.local` (or the device IP / Tailscale IP) → tap **`⋮`** → **Add to Home screen** → **Add**.
-- **iPhone / iPad (Safari)**: Open the URL → tap **Share** (`↑`) → **Add to Home Screen**.
-- **Desktop (Chrome / Edge)**: Open the URL → click the install icon in the address bar (or menu → **Save and share → Install**).
-
-The AquaLink icon appears on your home screen and launches full-screen without the browser toolbar. Firmware updates automatically update the app UI.
+- **Android app (recommended on Android)**: Install **`HaierAquaLink.apk`** from the GitHub Release page. It opens Haier AquaLink full-screen without a browser bar, automatically discovers `aqualink.local` on your home Wi-Fi via mDNS, falls back to your saved Tailscale IP when you're away from home, and includes a 1-tap `192.168.4.1` Setup AP shortcut.
+- **iPhone / iPad (Safari)**: Open `http://aqualink.local` (or the device/Tailscale IP) → tap **Share** (`↑`) → **Add to Home Screen**.
+- **Android Chrome shortcut / Desktop**: Open the URL in Chrome/Edge → **`⋮`** → **Add to Home screen** / **Create shortcut**.
 
 ---
 

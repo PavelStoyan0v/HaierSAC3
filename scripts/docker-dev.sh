@@ -3,11 +3,18 @@ set -euo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 IMAGE="${HAIER_DOCKER_IMAGE:-haiersac3-idf:5.4.1}"
+ANDROID_IMAGE="${HAIER_ANDROID_IMAGE:-aqualink-android:35}"
 PORT="${SERIAL_PORT:-/dev/ttyACM0}"
 
 ensure_image() {
     if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
         docker build -t "$IMAGE" "$ROOT_DIR"
+    fi
+}
+
+ensure_android_image() {
+    if ! docker image inspect "$ANDROID_IMAGE" >/dev/null 2>&1; then
+        docker build -t "$ANDROID_IMAGE" -f "$ROOT_DIR/android/Dockerfile" "$ROOT_DIR/android"
     fi
 }
 
@@ -50,6 +57,11 @@ case "$cmd" in
         ensure_image
         run_in_container "cd tools/relay-test && idf.py -p $PORT flash"
         ;;
+    android-build)
+        ensure_android_image
+        docker run --rm -v "$ROOT_DIR:/workspace" -w /workspace/android "$ANDROID_IMAGE" \
+            bash -lc "gradle assembleRelease --no-daemon && mkdir -p /workspace/dist && cp app/build/outputs/apk/release/app-release.apk /workspace/dist/HaierAquaLink.apk && ls -lh /workspace/dist/HaierAquaLink.apk"
+        ;;
     shell)
         ensure_image
         run_in_container "exec bash"
@@ -59,7 +71,7 @@ case "$cmd" in
         run_in_container "$*"
         ;;
     *)
-        echo "Usage: $0 {image|build|flash|relay-build|relay-flash|shell|exec <cmd>}" >&2
+        echo "Usage: $0 {image|build|flash|relay-build|relay-flash|android-build|shell|exec <cmd>}" >&2
         exit 1
         ;;
 esac

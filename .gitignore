@@ -13,3 +13,8 @@ __pycache__/
 *.log
 private/
 node_modules/
+tmp/pdfs/
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties

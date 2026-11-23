@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_navy">#0F2433</color>
+    <color name="haier_blue">#005BAA</color>
+    <color name="icon_bg">#FFFFFF</color>
+    <color name="brand_bg">#F2F5F8</color>
+    <color name="brand_accent">#1468A8</color>
+</resources>

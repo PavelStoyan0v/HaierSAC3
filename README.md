@@ -29,6 +29,9 @@ The repo ships a pinned **ESP-IDF 5.4.1** Docker environment ([Dockerfile](Docke
 # Build release firmware + dist/haier-c3-supermini-1.3.0/ package
 ./scripts/docker-dev.sh build
 
+# Build lightweight Android APK -> dist/HaierAquaLink.apk
+./scripts/docker-dev.sh android-build
+
 # Flash over USB (defaults to SERIAL_PORT=/dev/ttyACM0)
 ./scripts/docker-dev.sh flash
 

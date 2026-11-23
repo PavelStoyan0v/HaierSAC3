@@ -5,7 +5,8 @@ All notable changes to **Haier AquaLink** (`HaierSAC3`) are documented here.
 ## [1.3.0] - 2026-11-23
 
 ### Added
-- **Haier AquaLink branding**: Short, easy-to-type hostname and setup SSID **`aqualink`** (`http://aqualink.local`, mDNS instance `Haier AquaLink`, Tailscale device name `aqualink`).
+- **Haier AquaLink branding**: Short, easy-to-type hostname and setup SSID **`aqualink`** (`http://aqualink.local`, mDNS instance `Haier AquaLink`, Tailscale device name `aqualink`), plus official vector logo (`docs/manual/aqualink-logo.svg` & `.png`).
+- **Lightweight Android app (`android/`)**: Pure Kotlin WebView + `NsdManager` app (`HaierAquaLink.apk`) with automatic mDNS LAN discovery, automatic fallback to saved Tailscale/remote address, 1-tap `192.168.4.1` setup AP button, OTA `.bin` file chooser, and Docker build (`./scripts/docker-dev.sh android-build`).
 - **Reworked thermostat web UI** (`web/index.html`):
   - Fixed stretched status pill and layout alignment on mobile/desktop.
   - Side-by-side Inlet & Outlet water temperature cards with tabular numerals and live **ΔT** readout.
